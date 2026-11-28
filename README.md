@@ -153,6 +153,23 @@ Four machines and 13 failure scenarios, each moving through normal, degrading, f
 |---|---|
 | <img src="docs/context/screenshots/after/waterfall.png" alt="3D waterfall of envelope spectra over 30 days" /> | <img src="docs/context/screenshots/after/energy-flow.png" alt="Energy Sankey with flowing particles" /> |
 
+### Beyond predictive maintenance
+The same clamp that catches a failing bearing also measures productivity, energy and carbon.
+
+- **OEE from one current clamp** (`/oee`): availability, performance and quality per machine, classified from spindle current alone. It shows the six big losses and replays the day, and a "check against truth" toggle shows how often the classifier is right (about 90 to 94%).
+- **Demand guard** (`/energy`): Indian industrial bills charge for the highest 15-minute demand of the month. The plant peaks when everything restarts after a break; staggering restarts by six minutes takes the peak from 92 to 80 kVA.
+- **Carbon ledger** (`/carbon`): grams of CO₂e per bracket, by operation, for export buyers. It exports a fingerprinted statement. The EU's carbon border mechanism already covers iron and steel.
+- **Machine health record** (`/record`): the owner chooses what to share with a lender, insurer or buyer. It is sealed with a SHA-256 fingerprint, and anyone can verify it.
+- **Andon board** (`/andon`): a shop-floor TV view readable from across the shed.
+- **Listen** (`/signals`): hear the bearing the way a mistri does with a stethoscope.
+- **Follow alerts** (`/floor`): the plant camera flies to the machine an agent flags.
+
+| OEE from a current clamp | Andon board |
+|---|---|
+| <img src="docs/context/screenshots/after/oee.png" alt="OEE workspace with machine rings and the day ribbon" /> | <img src="docs/context/screenshots/after/andon.png" alt="Andon board for a shop-floor TV" /> |
+| **Carbon ledger** | **Machine health record** |
+| <img src="docs/context/screenshots/after/carbon.png" alt="Carbon ledger per bracket" /> | <img src="docs/context/screenshots/after/record.png" alt="Machine health record with fingerprint" /> |
+
 ### From evidence to approval
 | Guided incident walkthrough (`/diagnosis`) | Live agent feed (Agents button) |
 |---|---|
@@ -176,6 +193,10 @@ Four machines and 13 failure scenarios, each moving through normal, degrading, f
 | `/maintenance` | Planned vs breakdown, suppliers, tear-tag approval, repair outcome |
 | `/owner` | Owner phone in Hindi or English, synced across devices |
 | `/flow` | Discrete-event line model with bottleneck by experiment |
+| `/oee` | OEE from a current clamp, with the six big losses |
+| `/carbon` | Carbon ledger per part, with an exportable statement |
+| `/record` | Tamper-evident machine health record |
+| `/andon` | Shop-floor TV board |
 | `/energy` | Energy flows and losses |
 | `/growth` | Rooftop solar on real OSM buildings with PVGIS yield and ROI |
 | `/onboard` | Add a machine by nameplate OCR |
@@ -245,7 +266,7 @@ The full detail is in [docs/context/04-architecture.md](docs/context/04-architec
 npm install
 npm run dev              # http://localhost:3000
 npm run check:engine     # DSP, diagnosis, prognosis, line model and twin scenario checks
-npm run build && npm test  # production build and 22 Playwright smoke tests
+npm run build && npm test  # production build and 27 Playwright smoke tests
 ```
 
 **Deploy to Vercel:** import the repository as a Next.js project. Nothing is required to run it.
@@ -341,6 +362,7 @@ tests/ shots/           Playwright smoke tests and screenshot sweeps
 - A real ESP32 pilot posting to the ingest API.
 - Field validation with owners in Indore and Pithampur.
 - WhatsApp approvals.
+- Unify the Energy Sankey with the shift simulation.
 - Carbon accounting for export buyers.
 - OEE and shift planning.
 - Authentication and roles.

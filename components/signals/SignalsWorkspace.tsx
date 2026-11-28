@@ -20,6 +20,7 @@ import { Spectrogram } from "@/components/charts/Spectrogram";
 import { TrendChart } from "@/components/charts/TrendChart";
 import { ProvenanceMark } from "@/components/world/Marks";
 import { PhoneRecorder } from "./PhoneRecorder";
+import { Listen } from "./Listen";
 import dynamic from "next/dynamic";
 
 const Waterfall3D = dynamic(() => import("@/components/charts/Waterfall3D").then((m) => m.Waterfall3D), { ssr: false });
@@ -187,6 +188,7 @@ export function SignalsWorkspace() {
               <div className="flex flex-wrap items-center gap-3">
                 <span className="font-display text-[18px] font-semibold text-fg">{active.title}</span>
                 <ProvenanceMark kind={active.provenance} />
+                {!isCurrent && <Listen key={`${source}-${channel}`} data={ch!.data} fs={active.fs} band={active.band} />}
               </div>
               {active.channels.length > 1 && (
                 <Keys

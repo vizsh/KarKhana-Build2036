@@ -26,6 +26,10 @@ import {
   Eye,
   Robot,
   Crosshair,
+  Gauge,
+  Television,
+  Leaf,
+  Seal,
 } from "@phosphor-icons/react";
 import { openPalette } from "./CommandPalette";
 import { useKarkhana } from "@/lib/store";
@@ -40,7 +44,9 @@ const GROUPS: { label: string; items: Item[] }[] = [
       { href: "/floor", label: "Factory floor", desc: "The shed in 3D, live status", icon: Factory },
       { href: "/twins/cnc-04", label: "Digital twins", desc: "4 machines, 13 failure scenarios", icon: Cube, match: "/twins" },
       { href: "/live", label: "Live console", desc: "Oscilloscope and device ingest", icon: Pulse },
+      { href: "/oee", label: "OEE", desc: "Availability, speed and quality from one clamp", icon: Gauge },
       { href: "/flow", label: "Line flow", desc: "Bottlenecks and lost output", icon: FlowArrow },
+      { href: "/andon", label: "Andon screen", desc: "Big-screen board for the shop floor", icon: Television },
       { href: "/energy", label: "Energy", desc: "Where every kWh goes", icon: Lightning },
     ],
   },
@@ -57,12 +63,14 @@ const GROUPS: { label: string; items: Item[] }[] = [
     items: [
       { href: "/maintenance", label: "Repair decision", desc: "Planned versus breakdown, in rupees", icon: Wrench },
       { href: "/owner", label: "Owner phone", desc: "Approve in Hindi or English", icon: DeviceMobile },
+      { href: "/record", label: "Health record", desc: "Tamper-evident history for lenders", icon: Seal },
     ],
   },
   {
     label: "Grow",
     items: [
       { href: "/growth", label: "Growth Lab", desc: "Rooftop solar on real roofs", icon: Sun },
+      { href: "/carbon", label: "Carbon ledger", desc: "CO₂e per part for export buyers", icon: Leaf },
       { href: "/onboard", label: "Add a machine", desc: "Nameplate OCR", icon: Plus },
       { href: "/data", label: "Import data", desc: "CSV and JSON workbench", icon: Table },
       { href: "/vision", label: "Visual inspection", desc: "Screen parts for defects", icon: Eye },
@@ -98,7 +106,7 @@ export function TopRail() {
     };
   }, [menu]);
 
-  if (path === "/" || path.startsWith("/owner")) return null;
+  if (path === "/" || path.startsWith("/owner") || path.startsWith("/andon")) return null;
 
   return (
     <header ref={bar} className="relative z-[80] flex h-14 shrink-0 items-center gap-3 border-b border-white/[0.07] bg-[#0c0f10]/95 pl-4 pr-3 backdrop-blur-md md:pl-5">

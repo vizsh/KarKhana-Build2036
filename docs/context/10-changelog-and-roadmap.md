@@ -44,6 +44,13 @@
   - Every gate passes: `tsc`, `eslint`, `npm run check:engine` (twins: 4 machines, 13 scenarios), `next build`, Playwright with 20 passing.
   - After screenshots captured. The 3D pages are shot standalone, because a long sequential sweep under software WebGL can starve later canvases.
 
+### Session 6: ideation round 2 (branch `feat/ideation-round-1`)
+- Built B1 OEE, B5 demand guard, B9 carbon ledger, B12 health record, A9 andon, A6 listen and A4 follow alerts (see 11-ideation.md, section E).
+- New engine: `lib/engine/shift.ts`. Engine checks now cover OEE ranges, classifier agreement, the CNC-04 OEE drop and peak reduction by stagger.
+- Navigation: OEE and Andon under Plant, Health record under Decide, Carbon ledger under Grow. There are palette commands for each.
+- There are 27 Playwright tests.
+- Known gap: the Energy Sankey still uses the static daily model in `lib/energy.ts` (about 923 kWh/day), while the OEE, carbon and demand tools use the shift simulation (about 941 kWh/day). They should be unified.
+
 ### Session 5: README, ideation and showcase elements
 - Opened [vizsh/KarKhana-Build2036#1](https://github.com/vizsh/KarKhana-Build2036/pull/1) from `feat/state-of-the-art` into `main`.
 - The README was rewritten:

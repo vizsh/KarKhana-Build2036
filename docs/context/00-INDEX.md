@@ -32,7 +32,7 @@ Related files outside this folder:
   - Owner phone view, live console with a device ingest API, line-flow simulator, energy, Growth Lab (rooftop solar on OpenStreetMap), machine onboarding with OCR, data import and visual inspection.
   - Command palette (Ctrl K).
 - **Backend:** `/api/sync`, `/api/telemetry` and `/api/health`, on Postgres when `DATABASE_URL` is set and server memory otherwise. Cross-device sync works through polling.
-- **Quality gates:** `npx tsc --noEmit`, `npx eslint app components lib tests`, `npm run check:engine`, `npm run build`, `npm test` (Playwright, 22 tests).
+- **Quality gates:** `npx tsc --noEmit`, `npx eslint app components lib tests`, `npm run check:engine`, `npm run build`, `npm test` (Playwright, 27 tests).
 - **This session (state-of-the-art redesign) delivered:**
   - A GSAP scroll-story landing page.
   - Four high-detail digital twins with 13 failure scenarios at `/twins/[machine]`.
