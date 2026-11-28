@@ -65,7 +65,7 @@ export function PrognosisBand({ params, slot }: { params: SimParams; slot?: { sh
         {ticks.map((d) => (
           <g key={d}>
             <line x1={X(d)} x2={X(d)} y1={padT} y2={H - padB} stroke="rgba(229,225,212,0.06)" />
-            <text x={X(d) + 3} y={H - 7} fill="#7c7c75" fontSize="10" fontFamily="var(--font-martian)">
+            <text x={X(d) + 3} y={H - 7} fill="#7c7c75" fontSize="10" fontFamily="var(--font-geist-mono)">
               {d === last ? "today" : `day ${d}`}
             </text>
           </g>
@@ -73,10 +73,10 @@ export function PrognosisBand({ params, slot }: { params: SimParams; slot?: { sh
         <line x1={X(last)} x2={X(last)} y1={padT} y2={H - padB} stroke="rgba(229,225,212,0.35)" strokeDasharray="2 3" />
         {/* alarm level */}
         <line x1={padL} x2={W - padR} y1={Y(p.threshold)} y2={Y(p.threshold)} stroke="var(--stop)" strokeWidth="1.2" />
-        <text x={W - padR + 6} y={Y(p.threshold) + 3.5} fill="var(--stop)" fontSize="10" fontFamily="var(--font-martian)">
+        <text x={W - padR + 6} y={Y(p.threshold) + 3.5} fill="var(--stop)" fontSize="10" fontFamily="var(--font-geist-mono)">
           end-of-wear
         </text>
-        <text x={W - padR + 6} y={Y(p.threshold) + 16} fill="#7c7c75" fontSize="10" fontFamily="var(--font-martian)">
+        <text x={W - padR + 6} y={Y(p.threshold) + 16} fill="#7c7c75" fontSize="10" fontFamily="var(--font-geist-mono)">
           {p.threshold.toFixed(3)} g
         </text>
         {/* band */}
@@ -90,7 +90,7 @@ export function PrognosisBand({ params, slot }: { params: SimParams; slot?: { sh
         {slot && slot.daysAway <= 60 && (
           <g>
             <line x1={X(last + slot.daysAway)} x2={X(last + slot.daysAway)} y1={padT} y2={H - padB} stroke="var(--brass)" strokeWidth="1.2" />
-            <text x={X(last + slot.daysAway) + 4} y={H - padB - 6} fill="var(--brass)" fontSize="10" fontFamily="var(--font-martian)">
+            <text x={X(last + slot.daysAway) + 4} y={H - padB - 6} fill="var(--brass)" fontSize="10" fontFamily="var(--font-geist-mono)">
               planned {slot.short}
             </text>
           </g>
@@ -99,7 +99,7 @@ export function PrognosisBand({ params, slot }: { params: SimParams; slot?: { sh
         {p.points.map((q) => (
           <circle key={q.day} cx={X(q.day)} cy={Y(q.v)} r={2.4} fill={q.fitted ? "var(--signal)" : "rgba(185,208,203,0.35)"} />
         ))}
-        <text x={padL - 6} y={H - padB - 4} textAnchor="end" fill="#7c7c75" fontSize="9.5" fontFamily="var(--font-martian)">
+        <text x={padL - 6} y={H - padB - 4} textAnchor="end" fill="#7c7c75" fontSize="9.5" fontFamily="var(--font-geist-mono)">
           log g
         </text>
       </svg>

@@ -234,7 +234,7 @@ function Playback({ snaps, stations, hours, outage }: { snaps: Snapshot[]; stati
                     const row = Math.floor(b / 6);
                     return <rect key={b} x={x - gap + 8 + col * 9} y={140 - row * 9} width={7} height={7} fill={b < s.buffers[i] ? "var(--paper)" : "none"} stroke="rgba(229,225,212,0.18)" />;
                   })}
-                  <text x={x - gap + 8} y={168} fill="#7c7c75" fontSize="10" fontFamily="var(--font-martian)">
+                  <text x={x - gap + 8} y={168} fill="#7c7c75" fontSize="10" fontFamily="var(--font-geist-mono)">
                     {s.buffers[i]}/{st.bufferBefore}
                   </text>
                 </g>
@@ -244,10 +244,10 @@ function Playback({ snaps, stations, hours, outage }: { snaps: Snapshot[]; stati
               <text x={x + 10} y={70} fill="#e5e1d4" fontSize="15" fontWeight="600" fontFamily="var(--font-barlow-condensed)">
                 {st.name.toUpperCase()}
               </text>
-              <text x={x + 10} y={88} fill="#7c7c75" fontSize="10" fontFamily="var(--font-martian)">
+              <text x={x + 10} y={88} fill="#7c7c75" fontSize="10" fontFamily="var(--font-geist-mono)">
                 {st.machineId ?? "manual"}
               </text>
-              <text x={x + 10} y={118} fill={STATE_COLOR[state]} fontSize="11" fontFamily="var(--font-martian)">
+              <text x={x + 10} y={118} fill={STATE_COLOR[state]} fontSize="11" fontFamily="var(--font-geist-mono)">
                 {state.toUpperCase()}
               </text>
             </g>
@@ -256,7 +256,7 @@ function Playback({ snaps, stations, hours, outage }: { snaps: Snapshot[]; stati
         <text x={W - 20} y={28} textAnchor="end" fill="#e5e1d4" fontSize="22" fontWeight="700" fontFamily="var(--font-barlow-condensed)">
           {s.out.toLocaleString("en-IN")} OUT
         </text>
-        <text x={20} y={28} fill="#a8a69d" fontSize="12" fontFamily="var(--font-martian)">
+        <text x={20} y={28} fill="#a8a69d" fontSize="12" fontFamily="var(--font-geist-mono)">
           {hours > 8 ? `day ${day + 1}, ` : ""}
           {String(Math.floor(tH % 24)).padStart(2, "0")}:{String(Math.floor((tH * 60) % 60)).padStart(2, "0")} into the run
         </text>

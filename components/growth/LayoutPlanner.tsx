@@ -114,7 +114,7 @@ export function LayoutPlanner() {
           >
             <rect x={20} y={20} width={W * S} height={D * S} fill="#202425" stroke="#5a5f5f" strokeWidth={3} />
             {Array.from({ length: Math.floor(W / 4) + 1 }).map((_, i) => (
-              <text key={i} x={20 + i * 4 * S} y={14} fill="#7c7c75" fontSize="10" fontFamily="var(--font-martian)">
+              <text key={i} x={20 + i * 4 * S} y={14} fill="#7c7c75" fontSize="10" fontFamily="var(--font-geist-mono)">
                 {i * 4} m
               </text>
             ))}

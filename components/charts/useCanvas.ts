@@ -37,7 +37,7 @@ export const C = {
   brass: "#b99b70",
 };
 
-export const MONO = "10px var(--font-martian), ui-monospace, monospace";
+export const MONO = "10px var(--font-geist-mono), ui-monospace, monospace";
 
 /** Nice tick step for a range. */
 export function niceStep(range: number, target = 5) {

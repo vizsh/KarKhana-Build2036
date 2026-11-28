@@ -1,11 +1,10 @@
 "use client";
 
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from "react";
-import { Canvas } from "@react-three/fiber";
-import { CameraControls, ContactShadows, Environment, Html, Lightformer } from "@react-three/drei";
-import * as THREE from "three";
-import { VMC, type Thermal } from "./VMC";
-import { concrete } from "./materials";
+import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { CameraControls, Html } from "@react-three/drei";
+import { VMC, type Thermal, type Fault } from "./VMC";
+import { KitCanvas } from "./kit/KitCanvas";
+import { Stage } from "./kit/Stage";
 import type { InspectMode } from "@/lib/store";
 import type { AxisTrace } from "@/lib/engine/sim";
 
@@ -59,10 +58,10 @@ export const MachineScene = forwardRef<
     onSensor: (id: string) => void;
     componentLabel: (id: string) => string;
     reduceMotion: boolean;
+    faults?: Fault[];
   }
 >(function MachineScene(p, ref) {
   const cc = useRef<CameraControls>(null);
-  const tex = useMemo(() => concrete(), []);
 
   useImperativeHandle(ref, () => ({
     shot: (s) => void cc.current?.setLookAt(...SHOTS[s], !p.reduceMotion),
@@ -75,22 +74,8 @@ export const MachineScene = forwardRef<
   const labelId = p.hover ?? p.highlight;
 
   return (
-    <Canvas shadows dpr={[1, 1.75]} camera={{ position: [4.4, 3.1, 5.9], fov: 34, near: 0.05, far: 60 }} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.0 }}>
-      <color attach="background" args={["#171a1b"]} />
-      <hemisphereLight args={["#ece8dc", "#2f302c", 0.5]} />
-      <directionalLight position={[4, 6, 5]} intensity={1.6} color="#fff4e2" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} />
-      <directionalLight position={[-5, 3, -2]} intensity={0.35} color="#b9d0cb" />
-      <Environment resolution={256} frames={1}>
-        <Lightformer form="rect" intensity={2.4} position={[0, 5, 0]} rotation-x={Math.PI / 2} scale={[8, 1.2, 1]} />
-        <Lightformer form="rect" intensity={1.3} position={[-4, 2, 3]} rotation-y={Math.PI / 3} scale={[4, 2, 1]} />
-        <Lightformer form="rect" intensity={0.9} color="#ffe2bd" position={[4, 2, -3]} rotation-y={-Math.PI / 2} scale={[4, 2, 1]} />
-      </Environment>
-
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <circleGeometry args={[7, 64]} />
-        <meshStandardMaterial map={tex ?? undefined} color="#9b9891" roughness={0.93} />
-      </mesh>
-      <ContactShadows position={[0, 0.002, 0]} opacity={0.55} scale={7} blur={2.4} far={3} />
+    <KitCanvas camera={{ position: [4.4, 3.1, 5.9], fov: 34, near: 0.05, far: 60 }} ariaLabel="3D twin of CNC-04" background="#101314">
+      <Stage />
 
       <VMC
         detail="hero"
@@ -103,6 +88,7 @@ export const MachineScene = forwardRef<
         axis={p.axis}
         vibration={p.vibration}
         status={p.status}
+        faults={p.faults}
         running
       />
 
@@ -136,6 +122,6 @@ export const MachineScene = forwardRef<
       )}
 
       <CameraControls ref={cc} makeDefault minDistance={0.6} maxDistance={11} maxPolarAngle={Math.PI / 2.05} smoothTime={0.5} draggingSmoothTime={0.1} />
-    </Canvas>
+    </KitCanvas>
   );
 });

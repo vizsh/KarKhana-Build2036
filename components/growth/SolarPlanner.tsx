@@ -480,7 +480,7 @@ function MonthBars({ monthly }: { monthly: { month: number; E_m: number }[] }) {
         return (
           <g key={m.month}>
             <rect x={i * 30 + 4} y={70 - h} width={22} height={h} fill="#b99b70" />
-            <text x={i * 30 + 15} y={84} textAnchor="middle" fill="#7c7c75" fontSize="9" fontFamily="var(--font-martian)">
+            <text x={i * 30 + 15} y={84} textAnchor="middle" fill="#7c7c75" fontSize="9" fontFamily="var(--font-geist-mono)">
               {MONTHS[i][0]}
             </text>
           </g>
@@ -507,11 +507,11 @@ function DailyCurve({ pts, now, month, ed }: { pts: { m: number; kw: number }[];
         <path d={d} fill="none" stroke="#b99b70" strokeWidth={1.4} />
         <line x1={X(now)} x2={X(now)} y1={6} y2={80} stroke="#e5e1d4" />
         {[6, 9, 12, 15, 18].map((h) => (
-          <text key={h} x={X(h * 60)} y={92} textAnchor="middle" fill="#7c7c75" fontSize="9" fontFamily="var(--font-martian)">
+          <text key={h} x={X(h * 60)} y={92} textAnchor="middle" fill="#7c7c75" fontSize="9" fontFamily="var(--font-geist-mono)">
             {h}:00
           </text>
         ))}
-        <text x={4} y={14} fill="#7c7c75" fontSize="9" fontFamily="var(--font-martian)">
+        <text x={4} y={14} fill="#7c7c75" fontSize="9" fontFamily="var(--font-geist-mono)">
           {max.toFixed(0)} kW
         </text>
       </svg>
@@ -536,7 +536,7 @@ function CashFlow({ rows, equity }: { rows: { year: number; cumulative: number }
           <rect key={i} x={X(i) - 4} y={Math.min(Y(v), Y(0))} width={7} height={Math.max(1, Math.abs(Y(v) - Y(0)))} className={clsx()} fill={v >= 0 ? "#9aae90" : "#c46b5a"} />
         ))}
         {[0, 5, 10, 15, 20, 25].map((y) => (
-          <text key={y} x={X(y)} y={H - 4} textAnchor="middle" fill="#7c7c75" fontSize="9" fontFamily="var(--font-martian)">
+          <text key={y} x={X(y)} y={H - 4} textAnchor="middle" fill="#7c7c75" fontSize="9" fontFamily="var(--font-geist-mono)">
             {y}
           </text>
         ))}

@@ -24,7 +24,7 @@ A "twin" in this project is a 3D model whose parts are addressable by `component
 
 `components/landing/StoryScene.tsx` (VMC with a scroll camera rig) and `SunRoof.tsx` (a box shed with panel rows lit by the NOAA sun position).
 
-## Known gaps (from the audit)
+## Known gaps at the start of the session (from the audit; addressed below)
 
 - The geometry is mostly primitive boxes with flat colours; there are no bevels, fasteners, cable carriers, tooling or labels.
 - There is no HDRI, PBR texture or post-processing; the lighting is flat.
@@ -42,12 +42,50 @@ A "twin" in this project is a 3D model whose parts are addressable by `component
 
 Emissive rule: only sources meant to glow (beacons, screens, fault heat, sparks) use emissive intensity above 1 or `toneMapped={false}`, so bloom stays selective.
 
-## Phase 4 target (being built; this file is updated as it lands)
+## Twin viewer (`/twins/[machine]`, Phase 4)
 
-See the sections added below as each twin is upgraded or added:
-- the shared scene kit
-- the scenario framework (`lib/twins/*`)
-- each machine's model, scenarios, failure modes, signals and visual responses
+`components/twins/TwinViewer.tsx` renders any registered twin on `KitCanvas` with glass HUD panels:
+
+- **Left panel:** machine switcher (CNC-04, LATHE-05, COMP-06, PV-ROOF) and the scenario list with failure modes.
+- **Top bar:** view modes (Exterior, X-ray, Exploded, Thermal) and a quality switch (high, medium, low; selecting pins the tier).
+- **Right panel:**
+  - Stage chip with the simulated time.
+  - Story: what is happening, why, and what to do.
+  - Alarm banner.
+  - Selected-part card: health bar and temperature.
+  - Channel traces: the whole run faint, the past bright, warn and alarm lines, and an "engine" badge where the DSP computed the value. Selecting a trace jumps to that time.
+- **Timeline:** stage bands, a fault-severity ribbon, a draggable playhead (arrow keys work), play/pause, 1x/4x/16x (90/30/10 s per run), and stage jump chips.
+- **Playback:** `u` lives in a ref advanced by rAF; React receives about 12 updates a second; the frame is `scenario.frame(u)`.
+- **Deep link:** `/twins/<machine>?scenario=<id>`. `/twins` redirects to `/twins/cnc-04`.
+- **Route:** the page uses `generateStaticParams` and reads `params` inside a Suspense boundary (required by Next 16 with `cacheComponents`).
+
+## Scenario framework (`lib/twins/`)
+
+- `types.ts` defines:
+  - `TwinDef {id, name, kind, model, summary, components[], channels[], scenarios[]}`
+  - `ScenarioDef {id, name, failureMode, componentId, durationH, stages[], frame(u), story}`
+  - `TwinFrame {stage, channels, temps, health, faults, state, running, speed, alarm, vis}`
+  - Helpers: `degradation()` (the normal, degrading, fault, recovery health curve), `stateFor()`, `ramp()`, `noise()` (deterministic).
+- `registry.ts`: `TWINS`, `twinById()`, `sampleScenario(twin, scenario, n)` (cached).
+- `vmc.ts`: CNC-04. Bearing and ball-screw channels are interpolated from **engine runs**: `simulateSpindle` + `spindleFeatures` at 11 wear levels, and `simulateAxis` + `axisFeatures` at 7 backlash levels.
+- `others.ts`: LATHE-05, COMP-06 and PV-ROOF, with model-based channels. The PV array uses the NOAA sun position over Indore with a plane-of-array irradiance model.
+
+## Machines and scenarios
+
+| Twin | Model file | Scenarios (failure mode, failing component) | Key channels | Visual responses |
+|---|---|---|---|---|
+| **CNC-04** VMC 850-class | `components/three/VMC.tsx` (rewritten) | Front bearing spall (`cnc-04-brg-front`); Ball-screw nut wear (`cnc-04-x-nut`); Spindle chiller failure (`cnc-04-spindle`); Coolant pump wear (`cnc-04-coolant`) | Vibration RMS, envelope at BPFO, kurtosis, bearing temperature (engine); lost motion, reversal knock, servo load (engine); spindle oil temperature and Z growth; coolant flow, pump current, cutting temperature | Fault pulse on the part, heat glow above 55 C, sparks above 0.8 severity on the bearing, the spindle stops at trip, live HMI values and alarm, stack light state |
+| **LATHE-05** slant-bed turning centre | `components/three/models/Lathe.tsx` | Chuck imbalance (`lathe-05-chuck`); Insert flank wear (`lathe-05-turret`); Chuck clamp pressure loss (`lathe-05-hydraulic`) | 1x vibration, runout, Ra, flank wear VB, cutting temperature, clamp pressure, pump duty, oil temperature | Chuck wobble grows with imbalance, sparks at the tool with wear, the live gauge needle follows clamp pressure, turret indexing, carriage feed |
+| **COMP-06** 22 kW screw compressor | `components/three/models/Compressor.tsx` | Air leaks in the header (`comp-06-piping`); Oil cooler fouling (`comp-06-cooler`); Motor drive-end bearing (`comp-06-motor`) | Line pressure, load duty, kWh/day, leak cfm, discharge temperature, motor vibration (mm/s, ISO 10816 zones), motor temperature | Visible leak jets at couplings scale with leak rate, receiver gauge needle, spinning cooler fan, motor shake with bearing damage, trip stops the fan |
+| **PV-ROOF** 13.2 kWp array | `components/three/models/PVArray.tsx` | Dust soiling (`pv-roof-array`); String 3 bypass-diode failure (`pv-roof-string-3`); Inverter thermal derating (`pv-roof-inverter`) | AC output, performance ratio, plane-of-array irradiance, hottest cell, inverter heatsink, string 3 current | True sun direction and shadows through each simulated day, dust tint and loss of gloss on the glass, a pulsing hot spot on string 3, inverter heat glow |
+
+All models use the rig in `components/three/kit/rig.tsx`:
+- `Rig` holds the context.
+- `Mat` is a physical material that responds to mode, highlight, the thermal ramp, fault pulse and heat glow. It is keyed by transparency so x-ray recompiles correctly.
+- `Part` is selectable and explodes outward.
+- `B` and `Cyl` are geometry helpers.
+
+X-ray turns `shell` parts to 5% opacity and draws cyan `Edges`.
 
 ## How to add a new twin (pattern)
 

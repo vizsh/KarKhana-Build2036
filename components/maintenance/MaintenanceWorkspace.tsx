@@ -395,16 +395,16 @@ function Tornado({ rows }: { rows: { label: string; low: number; high: number; b
                 {r.label}
               </text>
               <rect x={a} y={y + 5} width={Math.max(2, b - a)} height={12} fill={Math.min(r.low, r.high) < 0 ? "#db8d69" : "#9aae90"} opacity={0.85} />
-              <text x={b + 5} y={y + 15} fill="#7c7c75" fontSize="10" fontFamily="var(--font-martian)">
+              <text x={b + 5} y={y + 15} fill="#7c7c75" fontSize="10" fontFamily="var(--font-geist-mono)">
                 {inr(Math.max(r.low, r.high))}
               </text>
             </g>
           );
         })}
-        <text x={sx(0)} y={H - 4} textAnchor="middle" fill="#7c7c75" fontSize="10" fontFamily="var(--font-martian)">
+        <text x={sx(0)} y={H - 4} textAnchor="middle" fill="#7c7c75" fontSize="10" fontFamily="var(--font-geist-mono)">
           ₹0
         </text>
-        <text x={L} y={H - 4} fill="#7c7c75" fontSize="10" fontFamily="var(--font-martian)">
+        <text x={L} y={H - 4} fill="#7c7c75" fontSize="10" fontFamily="var(--font-geist-mono)">
           {inr(lo)}
         </text>
       </svg>

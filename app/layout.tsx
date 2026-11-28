@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
-import { Barlow, Barlow_Condensed, Martian_Mono, Mukta } from "next/font/google";
+import { Barlow_Condensed, Geist, Geist_Mono, Mukta } from "next/font/google";
 import "./globals.css";
 import { TopRail } from "@/components/shell/TopRail";
 import { StoreSync } from "@/components/shell/StoreSync";
 import { CommandPalette } from "@/components/shell/CommandPalette";
 
-const barlow = Barlow({
-  variable: "--font-barlow",
+const geist = Geist({
+  variable: "--font-geist",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
 });
 
 const barlowCondensed = Barlow_Condensed({
@@ -17,8 +16,8 @@ const barlowCondensed = Barlow_Condensed({
   weight: ["500", "600", "700"],
 });
 
-const martian = Martian_Mono({
-  variable: "--font-martian",
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
   subsets: ["latin"],
 });
 
@@ -38,7 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${barlow.variable} ${barlowCondensed.variable} ${martian.variable} ${mukta.variable} h-full`}
+      className={`${geist.variable} ${barlowCondensed.variable} ${geistMono.variable} ${mukta.variable} h-full`}
     >
       <body className="flex min-h-full flex-col">
         <StoreSync />

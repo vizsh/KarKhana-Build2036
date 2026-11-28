@@ -10,6 +10,16 @@
   - CC0 Poly Haven assets fetched by `scripts/fetch_assets.py`: two HDRIs and three 1K texture sets, 9.1 MB in total.
   - Added `gsap` and `@react-three/postprocessing`.
   - This was the unfinished groundwork from the previous roadmap ("performance: static fallback, DPR scaling").
+- **Phase 4 (core, built before Phase 3):** the landing page needs the new machines, so the twins came first.
+  - The CNC-04 model is rewritten with about four times the detail.
+  - New LATHE-05, COMP-06 and PV-ROOF models.
+  - The scenario framework (`lib/twins/`): 13 scenarios with normal, degrading, fault and recovery stages.
+  - The `/twins/[machine]` viewer with x-ray, exploded and thermal views, timeline replay, live channel traces and stage stories.
+  - Geist and Geist Mono replace Barlow and Martian Mono for body and data; Barlow Condensed remains for engraved plates.
+  - A `.glass` HUD style for panels over 3D.
+  - Fixes:
+    - Materials did not recompile when switching to x-ray (now keyed by transparency).
+    - The Next 16 `params` access needed a Suspense boundary.
 - Later phases are appended below as they land.
 
 ### Session 3 (commit 4f274ee)

@@ -7,6 +7,7 @@ import { wearTrend } from "../lib/engine/trend";
 import { alarmLevel, timeToAlarm } from "../lib/engine/prognosis";
 import { resampleUniform } from "../lib/phone";
 import { simulateLine, speedupGains, DEFAULT_LINE } from "../lib/engine/flow";
+import { TWINS } from "../lib/twins/registry";
 
 // 1. FFT: a 120 Hz sine of amplitude 0.5 sampled at 12.8 kHz
 const fs = 12800;
@@ -83,4 +84,20 @@ console.log("prognosis and phone checks passed");
   assert.ok(hit.out < base.out, "outage loses parts");
   assert.ok(base.throughputPerH > 14 && base.throughputPerH < 20, `throughput ${base.throughputPerH}`);
   console.log(`line ok: ${base.throughputPerH.toFixed(1)}/h, bottleneck ${bn.id} (+${bn.extraPerH.toFixed(2)}/h), outage loses ${base.out - hit.out}`);
+}
+
+// 8. Twin scenarios: every scenario starts normal, ends repaired, and its fault is worse than its baseline
+{
+
+  for (const t of TWINS)
+    for (const s of t.scenarios) {
+      const a = s.frame(0.02);
+      const f = s.frame((s.stages.find((m) => m.stage === "fault")!.at + s.stages.find((m) => m.stage === "recovery")!.at) / 2);
+      const z = s.frame(0.97);
+      assert.equal(a.stage, "normal", `${s.id} starts normal`);
+      assert.equal(z.stage, "recovery", `${s.id} ends repaired`);
+      const sev = f.faults.reduce((m, x) => Math.max(m, x.severity), 0);
+      assert.ok(sev > 0.3, `${t.id}/${s.id} fault severity ${sev}`);
+    }
+  console.log(`twins ok: ${TWINS.length} machines, ${TWINS.reduce((n, t) => n + t.scenarios.length, 0)} scenarios`);
 }

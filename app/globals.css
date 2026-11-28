@@ -52,9 +52,10 @@
   --color-fg-dim: var(--fg-dim);
   --color-fg-faint: var(--fg-faint);
 
-  --font-sans: var(--font-barlow);
+  --font-sans: var(--font-geist);
+  --font-headline: var(--font-geist);
   --font-display: var(--font-barlow-condensed);
-  --font-mono: var(--font-martian);
+  --font-mono: var(--font-geist-mono);
   --font-deva: var(--font-mukta);
 }
 
@@ -66,7 +67,7 @@ html {
 body {
   background: var(--graphite);
   color: var(--fg);
-  font-family: var(--font-barlow), system-ui, sans-serif;
+  font-family: var(--font-geist), system-ui, sans-serif;
   font-feature-settings: "tnum" 1, "lnum" 1;
   -webkit-font-smoothing: antialiased;
 }
@@ -220,4 +221,13 @@ input[type="range"].machined::-moz-range-thumb {
     animation-duration: 0.001ms !important;
     transition-duration: 0.001ms !important;
   }
+}
+
+/* Glass HUD panel: only over 3D canvases, never over flat backgrounds */
+.glass {
+  background: rgb(14 18 19 / 0.66);
+  border: 1px solid rgb(255 255 255 / 0.09);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 18px 40px -18px rgb(0 0 0 / 0.7);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
 }

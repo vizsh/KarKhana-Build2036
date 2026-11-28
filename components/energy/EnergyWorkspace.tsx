@@ -169,7 +169,7 @@ function Sankey({ nodes, links }: { nodes: Node[]; links: Link_[] }) {
             <text x={p.x + nodeW + 8} y={p.y + p.h / 2 - 3} fill="#e5e1d4" fontSize="13" fontFamily="var(--font-barlow)">
               {n.label}
             </text>
-            <text x={p.x + nodeW + 8} y={p.y + p.h / 2 + 12} fill="#a8a69d" fontSize="11" fontFamily="var(--font-martian)">
+            <text x={p.x + nodeW + 8} y={p.y + p.h / 2 + 12} fill="#a8a69d" fontSize="11" fontFamily="var(--font-geist-mono)">
               {Math.round(n.value)} kWh
             </text>
           </g>
