@@ -149,7 +149,7 @@ export function Landing() {
         <div className="absolute inset-0">
           <HeroScene mode={stage.mode} severity={stage.severity} axis={axis} reduce={reduce} />
         </div>
-        <div id="hero-wash" aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_70%_at_50%_0%,rgba(11,13,14,0.92)_0%,rgba(11,13,14,0.55)_45%,transparent_75%)]" />
+        <div id="hero-wash" aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(110%_62%_at_50%_10%,rgba(11,13,14,0.96)_0%,rgba(11,13,14,0.78)_42%,transparent_78%)]" />
         <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-[linear-gradient(to_top,#0b0d0e,transparent)]" />
 
         <div id="hero-copy" className="relative mx-auto flex w-full max-w-7xl flex-col items-center px-5 pt-[16vh] text-center md:pt-[17vh]">

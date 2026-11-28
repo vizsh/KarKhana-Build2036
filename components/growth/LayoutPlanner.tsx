@@ -91,7 +91,7 @@ export function LayoutPlanner() {
       <div className="min-w-0">
         <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="font-display text-[30px] font-semibold leading-none text-fg md:text-[36px]">Floor layout planner</h1>
+            <h1 className="font-headline text-[30px] font-semibold leading-[1.02] tracking-[-0.03em] text-fg md:text-[36px]">Floor layout planner</h1>
             <p className="mt-1.5 max-w-[66ch] text-[13.5px] text-fg-dim">Drag machines on the plan. Shaded margins are working zones. Rules check clearances, walls and utilities; this is exploratory, not certified layout engineering.</p>
           </div>
           <ProvenanceMark kind="simulated" />

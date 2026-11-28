@@ -52,7 +52,7 @@ export function MaintenanceWorkspace() {
     <div className="mx-auto grid w-full max-w-[1560px] grid-cols-1 gap-x-10 gap-y-10 px-4 py-6 md:px-8 xl:grid-cols-[minmax(0,1fr)_300px]">
       <div className="flex min-w-0 flex-col gap-10">
         <header>
-          <h1 className="font-display text-[34px] font-semibold leading-none text-fg md:text-[42px]">Repair now, or wait for it to break?</h1>
+          <h1 className="font-headline text-[34px] font-semibold leading-[1.02] tracking-[-0.03em] text-fg md:text-[42px]">Repair now, or wait for it to break?</h1>
           <p className="mt-2 max-w-[72ch] text-[14.5px] leading-relaxed text-fg-dim">
             {actionable ? `${top.fault} on CNC-04. ` : "CNC-04 has no active fault hypothesis; the model below still works as a planning tool. "}
             Every figure is a hypothetical input you can change. The totals use the explicit formulas shown.

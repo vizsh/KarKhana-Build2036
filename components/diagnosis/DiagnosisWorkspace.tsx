@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import clsx from "clsx";
 import { ArrowRight, Crosshair } from "@phosphor-icons/react";
 import { useAnalysis, useDecision, useMachineTag } from "@/lib/useAnalysis";
@@ -16,6 +16,7 @@ import { ProvenanceMark } from "@/components/world/Marks";
 import { Plate } from "@/components/world/Plate";
 import { AgentTimeline } from "./AgentTimeline";
 import { PrognosisBand } from "./PrognosisBand";
+import { Walkthrough } from "./Walkthrough";
 import { plannedWindow } from "@/lib/approval";
 
 function zText(z: number) {
@@ -36,6 +37,7 @@ function Rivets({ n }: { n: number }) {
 
 export function DiagnosisWorkspace() {
   const router = useRouter();
+  const [walk, setWalk] = useState(false);
   const { analysis, params } = useAnalysis();
   const decision = useDecision();
   const tag = useMachineTag("cnc-04", analysis.tag);
@@ -96,7 +98,7 @@ export function DiagnosisWorkspace() {
           <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
             <InspectionTag state={tag.tag} machine="CNC-04" note={tag.note || (top.strength >= 0.4 ? top.nextCheck : "Running within monitored conditions.")} size="lg" className="mt-8 shrink-0" />
             <div className="min-w-0">
-              <h1 className="font-display text-[34px] font-semibold leading-[1.02] text-fg md:text-[42px]">
+              <h1 className="font-headline text-[34px] font-semibold leading-[1.02] tracking-[-0.03em] text-fg md:text-[42px]">
                 {top.strength < 0.4 ? "No fault hypothesis passes the evidence threshold." : top.fault}
               </h1>
               <p className="mt-3 max-w-[62ch] text-[15px] leading-relaxed text-fg-dim">
@@ -106,6 +108,9 @@ export function DiagnosisWorkspace() {
               </p>
               {top.strength >= 0.4 && (
                 <div className="mt-5 flex flex-wrap gap-3">
+                  <button type="button" onClick={() => setWalk(true)} className="inline-flex h-10 items-center gap-2 rounded-full bg-paper px-5 text-[14px] font-semibold text-ink transition-transform hover:scale-[1.02]">
+                    Walk me through it <ArrowRight size={15} weight="bold" />
+                  </button>
                   <Link href="/maintenance" className="mat-aluminium engraved inline-flex h-10 items-center gap-2 rounded-[2px] px-4 font-display text-[14px] font-semibold uppercase tracking-[0.08em]">
                     Plan the repair <ArrowRight size={16} weight="bold" />
                   </Link>
@@ -141,6 +146,7 @@ export function DiagnosisWorkspace() {
           </div>
         </aside>
       </div>
+      <Walkthrough open={walk} onClose={() => setWalk(false)} analysis={analysis} decision={decision} params={params} slot={slot} />
     </div>
   );
 }

@@ -43,7 +43,7 @@ export function EnergyWorkspace() {
   return (
     <div className="mx-auto grid w-full max-w-[1560px] grid-cols-1 gap-x-10 gap-y-8 px-4 py-6 md:px-8 xl:grid-cols-[minmax(0,1fr)_340px]">
       <header className="xl:col-span-2">
-        <h1 className="font-display text-[34px] font-semibold leading-none text-fg md:text-[42px]">
+        <h1 className="font-headline text-[34px] font-semibold leading-[1.02] tracking-[-0.03em] text-fg md:text-[42px]">
           {Math.round(m.total).toLocaleString("en-IN")} kWh a day. {Math.round(((m.idle + m.offHour) / m.total) * 100)}% does no work.
         </h1>
         <p className="mt-2 max-w-[72ch] text-[14.5px] leading-relaxed text-fg-dim">

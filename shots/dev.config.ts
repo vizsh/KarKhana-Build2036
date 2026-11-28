@@ -6,5 +6,5 @@ export default defineConfig({
   testMatch: /(dev|renders|sweep|floor).spec.ts/,
   timeout: 180_000,
   workers: 1,
-  use: { baseURL: "http://localhost:3000", viewport: { width: 1440, height: 900 }, launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] } },
+  use: { baseURL: process.env.BASE ?? "http://localhost:3000", viewport: { width: 1440, height: 900 }, launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] } },
 });

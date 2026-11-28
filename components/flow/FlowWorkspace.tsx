@@ -38,7 +38,7 @@ export function FlowWorkspace() {
   return (
     <div className="mx-auto grid w-full max-w-[1600px] grid-cols-1 gap-x-10 gap-y-8 px-4 py-6 md:px-8 xl:grid-cols-[minmax(0,1fr)_340px]">
       <header className="xl:col-span-2">
-        <h1 className="font-display text-[34px] font-semibold leading-none text-fg md:text-[42px]">Where does the line lose its output?</h1>
+        <h1 className="font-headline text-[34px] font-semibold leading-[1.02] tracking-[-0.03em] text-fg md:text-[42px]">Where does the line lose its output?</h1>
         <p className="mt-2 max-w-[78ch] text-[14.5px] leading-relaxed text-fg-dim">
           A discrete-event model of Demo Plant 01&apos;s bracket line: five stations, buffers between them, random cycle times and breakdowns, one-second resolution. Change any station and the whole run recomputes.
         </p>

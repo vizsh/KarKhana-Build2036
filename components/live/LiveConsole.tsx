@@ -24,7 +24,7 @@ export function LiveConsole() {
     <div className="mx-auto grid w-full max-w-[1600px] grid-cols-1 gap-x-8 gap-y-8 px-4 py-6 md:px-8 xl:grid-cols-[minmax(0,1fr)_440px]">
       <header className="flex flex-wrap items-end justify-between gap-4 xl:col-span-2">
         <div>
-          <h1 className="font-display text-[34px] font-semibold leading-none text-fg md:text-[40px]">Live console</h1>
+          <h1 className="font-headline text-[34px] font-semibold leading-[1.02] tracking-[-0.03em] text-fg md:text-[40px]">Live console</h1>
           <p className="mt-2 max-w-[74ch] text-[14px] leading-relaxed text-fg-dim">
             Plant channels stream in real time, CNC-04&apos;s spindle plays through an oscilloscope at its true sample rate, and real devices can post packets to the plant API, where the server runs the same DSP.
           </p>

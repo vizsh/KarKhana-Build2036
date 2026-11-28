@@ -4,6 +4,7 @@ import "./globals.css";
 import { TopRail } from "@/components/shell/TopRail";
 import { StoreSync } from "@/components/shell/StoreSync";
 import { CommandPalette } from "@/components/shell/CommandPalette";
+import { AgentFeed } from "@/components/shell/AgentFeed";
 
 const geist = Geist({
   variable: "--font-geist",
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <TopRail />
         <div className="flex min-h-0 flex-1 flex-col">{children}</div>
         <CommandPalette />
+        <AgentFeed />
       </body>
     </html>
   );

@@ -76,4 +76,19 @@ Design direction: **"night-shift instrument room"**, which keeps the Plate & Tag
 
 ## After
 
-The after screenshots are in `docs/context/screenshots/after/`. The comparison notes are in [10-changelog-and-roadmap.md](10-changelog-and-roadmap.md).
+The after screenshots are in `docs/context/screenshots/after/`. A side-by-side sheet is `docs/context/screenshots/before-after.png`. Mid-session progress shots, including the landing contact sheets for desktop and mobile, are in `screenshots/progress/`.
+
+| Finding | Resolution |
+|---|---|
+| L1 hero placeholder machine | High-detail CNC-04 on the kit canvas with HDRI, AO, bloom, dust and an overhead spot; the machine sits below a two-line headline |
+| L2 broken "see inside" shot | Camera keyframes re-cut; x-ray mode makes the shell transparent; the bearing close-up shows the glowing race and the live BPFO readout |
+| L3 slideshow chapters | One pinned, scrubbed sequence: exterior, sensors, x-ray, bearing fault with sparks, then exploded |
+| L4, L6, L7 dead bands | Section rhythm rebuilt; every viewport in the desktop and mobile sweeps has content or motion |
+| L5, L9 dashboard-like sections | Bento of six live instruments; a pinned horizontal gallery of real twin renders; stacked decision cards |
+| L8 one display face | Geist headline and body, Geist Mono for data; Barlow Condensed kept only for plates |
+| F1 to F5 basic plant | Rebuilt as a steel portal-frame facility with services, racking, workers, a tote trolley, halos, beacons, heat map, tour and click-to-fly |
+| T1 to T4 basic twin | CNC-04 rewritten; three new twins; 13 scenarios; x-ray, exploded and thermal views; replay |
+| S1 overflowing rail | Grouped dropdown navigation and a mobile sheet |
+| S2, S3 dashboards, no sense of a live plant | Agent activity feed, guided incident walkthrough, stage stories in every twin |
+
+Known remaining dashboard-heavy pages: Energy, Import, Vision and parts of Maintenance still use the earlier panel layouts. They now share the new type and top bar; a motion pass on them is on the roadmap.

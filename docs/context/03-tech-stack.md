@@ -52,12 +52,10 @@ Versions are the ones installed at the time of writing (`node_modules/*/package.
 
 All are loaded through `next/font/google` in `app/layout.tsx` and are SIL Open Font Licence. The CSS variable each one sets is in brackets.
 
-- Barlow (`--font-barlow`): body.
-- Barlow Condensed (`--font-barlow-condensed`): display and engraving.
-- Martian Mono (`--font-martian`): instrument and numeric labels.
+- Geist (`--font-geist`): body and headlines (`font-headline`).
+- Geist Mono (`--font-geist-mono`): data and labels.
+- Barlow Condensed (`--font-barlow-condensed`): engraved plates and tags only.
 - Mukta (`--font-mukta`): Devanagari for Hindi.
-
-Phase 3 may change the pairing; check `app/layout.tsx` for the current set.
 
 ## External services (no keys)
 

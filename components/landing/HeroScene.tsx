@@ -17,7 +17,7 @@ export const hero = { p: 0, px: 0, py: 0 };
 
 type Key = { at: number; pos: [number, number, number]; look: [number, number, number] };
 const KEYS: Key[] = [
-  { at: 0, pos: [5.8, 2.9, 6.9], look: [0.25, 2.05, 0] },
+  { at: 0, pos: [6.2, 3.4, 7.4], look: [0.25, 2.75, 0] },
   { at: 0.2, pos: [5.0, 2.5, 5.6], look: [0.2, 1.45, 0] },
   { at: 0.38, pos: [2.5, 1.95, 3.0], look: [0.15, 1.3, 0] },
   { at: 0.58, pos: [1.1, 1.42, 1.55], look: [0, 1.2, 0] },
@@ -34,7 +34,7 @@ export function heroStage(p: number): { mode: InspectMode; severity: number } {
 
 function Rig({ reduce }: { reduce: boolean }) {
   const { camera, size } = useThree();
-  const v = useRef({ pos: new THREE.Vector3(), look: new THREE.Vector3(), cur: new THREE.Vector3(0.25, 2.05, 0), a: new THREE.Vector3(), b: new THREE.Vector3() });
+  const v = useRef({ pos: new THREE.Vector3(), look: new THREE.Vector3(), cur: new THREE.Vector3(0.25, 2.75, 0), a: new THREE.Vector3(), b: new THREE.Vector3() });
   useEffect(() => {
     const cam = camera as THREE.PerspectiveCamera;
     cam.fov = size.width < 700 ? 44 : 32;

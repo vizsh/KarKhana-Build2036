@@ -275,7 +275,7 @@ export function SolarPlanner() {
           />
         )}
         <div className="pointer-events-none absolute left-4 top-4 max-w-[30rem] rounded-[2px] bg-graphite/92 px-4 py-3 shadow-[0_8px_24px_-12px_rgb(0_0_0/0.6)]">
-          <h1 className="font-display text-[28px] font-semibold leading-none text-fg md:text-[32px]">
+          <h1 className="font-headline text-[28px] font-semibold leading-[1.02] tracking-[-0.03em] text-fg md:text-[32px]">
             {roofLL ? `${layout?.panels.length ?? 0} panels, ${layout?.kWp.toFixed(1) ?? 0} kWp` : "Select a factory roof"}
           </h1>
           <p className="mt-1.5 text-[13px] text-fg-dim">

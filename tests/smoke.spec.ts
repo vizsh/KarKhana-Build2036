@@ -192,3 +192,31 @@ test("line flow finds the bottleneck and prices the breakdown", async ({ page })
   await expect(page.getByText(/Face mill on CNC-04 sets the pace/)).toBeVisible({ timeout: 15000 });
   await expect(page.getByText(/\d+ parts$/).first()).toBeVisible();
 });
+
+test("agents report live values and the feed opens", async ({ page }) => {
+  await page.goto("/diagnosis");
+  await page.getByRole("button", { name: "Agent activity" }).click();
+  const feed = page.getByRole("complementary", { name: "Agent activity" });
+  await expect(feed).toBeVisible();
+  await expect(feed.getByText(/Envelope at BPFO \d/)).toBeVisible({ timeout: 10000 });
+  await feed.getByRole("tab", { name: "Plant timeline" }).click();
+  await expect(feed.getByText(/Inspection tag hung/)).toBeVisible();
+});
+
+test("incident walkthrough steps from tag to approval", async ({ page }) => {
+  await page.goto("/diagnosis");
+  await page.getByRole("button", { name: "Walk me through it" }).click();
+  const dlg = page.getByRole("dialog", { name: "Incident walkthrough" });
+  await expect(dlg.getByText(/1 \/ 6 · What happened/)).toBeVisible();
+  for (let i = 0; i < 5; i++) await dlg.getByRole("button", { name: "Next" }).click();
+  await expect(dlg.getByText(/6 \/ 6 · What to do/)).toBeVisible();
+  await dlg.getByRole("button", { name: "Done" }).click();
+  await expect(dlg).toBeHidden();
+});
+
+test("grouped navigation opens and routes", async ({ page }) => {
+  await page.goto("/signals");
+  await page.getByRole("button", { name: "Plant" }).click();
+  await page.getByRole("menuitem", { name: /Digital twins/ }).click();
+  await expect(page).toHaveURL(/\/twins\/cnc-04$/);
+});

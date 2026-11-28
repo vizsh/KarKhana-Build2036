@@ -143,7 +143,7 @@ export function SignalsWorkspace() {
     <div className="mx-auto grid w-full max-w-[1600px] grid-cols-1 gap-x-8 gap-y-6 px-4 py-6 md:px-8 xl:grid-cols-[minmax(0,1fr)_340px]">
       <header className="flex flex-wrap items-end justify-between gap-4 xl:col-span-2">
         <div>
-          <h1 className="font-display text-[34px] font-semibold leading-none text-fg md:text-[40px]">Signal workbench</h1>
+          <h1 className="font-headline text-[34px] font-semibold leading-[1.02] tracking-[-0.03em] text-fg md:text-[40px]">Signal workbench</h1>
           <p className="mt-2 max-w-[70ch] text-[14px] leading-relaxed text-fg-dim">
             Every view below is calculated from the same samples: real FFT, envelope analysis and short-time spectra. Shift-drag on the waveform to analyse a window. Select a spectral peak to trace it to a component.
           </p>

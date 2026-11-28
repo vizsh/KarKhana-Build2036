@@ -18,7 +18,7 @@
 | `/growth` | `app/growth/page.tsx` | `components/growth/GrowthLab.tsx` | map is client-side |
 | `/onboard`, `/data`, `/vision` | `app/*/page.tsx` | `components/{onboard,data,vision}/*` | client components |
 
-`app/layout.tsx` renders, in order: `<StoreSync/>`, `<TopRail/>` (which returns null on `/` and `/owner`), the page, and `<CommandPalette/>`. Page metadata is a static `export const metadata` in each page file.
+`app/layout.tsx` renders, in order: `<StoreSync/>`, `<TopRail/>` (which returns null on `/` and `/owner`), the page, `<CommandPalette/>` and `<AgentFeed/>`. The agent feed runs its agents in the background on every page except `/`. Page metadata is a static `export const metadata` in each page file.
 
 ## Landing page (`/`, rebuilt in Phase 3)
 
@@ -69,7 +69,10 @@ Typography roles (since Phase 4):
 - `font-display` (Barlow Condensed): engraved plates and tags only.
 - `font-deva` (Mukta): Hindi.
 
-The `.glass` panel is reserved for HUDs over 3D and the landing nav.
+Surfaces:
+- The `.glass` panel is reserved for HUDs over 3D and the landing nav.
+- `.surface-pop` (solid #111516) is for menus and drawers over flat pages, where glass would let busy content show through.
+- `.bento-cell` is for landing tiles.
 
 One radius system: 1 to 2 px on plates and buttons, die-cut corners on tags. The icon set is Phosphor only.
 

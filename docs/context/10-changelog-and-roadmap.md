@@ -33,7 +33,16 @@
 - **Phase 5:** the plant was rebuilt as a detailed facility (see 07-digital-twins.md, "The plant").
   - `ShopProps.tsx` removed.
   - `KitCanvas` keeps a constant soft shadow mode; switching shadow modes on tier changes re-created labels.
-- Later phases are appended below as they land.
+- **Phase 6:**
+  - Grouped top bar with dropdowns and a mobile sheet (fixes the overflow).
+  - The live agent activity feed (`lib/agents/feed.ts`, `components/shell/AgentFeed.tsx`).
+  - The guided incident walkthrough on Diagnosis.
+  - All workspace H1s moved to the Geist headline style.
+  - `.surface-pop` for menus and drawers over flat pages.
+  - 3 new tests, for 20 in total.
+- **Verification:**
+  - Every gate passes: `tsc`, `eslint`, `npm run check:engine` (twins: 4 machines, 13 scenarios), `next build`, Playwright with 20 passing.
+  - After screenshots captured. The 3D pages are shot standalone, because a long sequential sweep under software WebGL can starve later canvases.
 
 ### Session 3 (commit 4f274ee)
 - Landing page at `/` with a scroll-driven 3D story, live engine lab, cost dial, rooftop sun and tool index; the floor moved to `/floor`.

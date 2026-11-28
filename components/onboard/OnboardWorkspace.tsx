@@ -103,7 +103,7 @@ export function OnboardWorkspace() {
     <div className="mx-auto w-full max-w-[1400px] px-4 py-6 md:px-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-[34px] font-semibold leading-none text-fg md:text-[42px]">Add a machine</h1>
+          <h1 className="font-headline text-[34px] font-semibold leading-[1.02] tracking-[-0.03em] text-fg md:text-[42px]">Add a machine</h1>
           <p className="mt-2 max-w-[66ch] text-[14.5px] text-fg-dim">An inspection walk-round, not a form. Start from a nameplate photo, a template or what you already know; add sensors only where they pay back.</p>
         </div>
         {onboarded.length > 0 && <span className="font-mono text-[12px] text-fg-dim">{onboarded.length} machine{onboarded.length > 1 ? "s" : ""} registered in this browser</span>}

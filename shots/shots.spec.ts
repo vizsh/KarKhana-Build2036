@@ -4,9 +4,9 @@ import { test } from "@playwright/test";
 const DIR = process.env.SHOTS_DIR ?? "docs/context/screenshots/latest";
 
 const PAGES: [string, string, number?][] = [
-  ["floor", "/floor", 6000],
-  ["inspect", "/inspect", 6000],
-  ["twins", "/twins", 6000],
+  ["floor", "/floor", 22000],
+  ["inspect", "/inspect", 12000],
+  ["twins", "/twins/cnc-04", 16000],
   ["signals", "/signals", 2500],
   ["diagnosis", "/diagnosis", 2500],
   ["maintenance", "/maintenance", 2000],
