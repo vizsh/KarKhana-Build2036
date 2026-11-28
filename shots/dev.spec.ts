@@ -12,8 +12,9 @@ test("dev shot", async ({ page }) => {
   }
   if (process.env.CLICK) {
     await page.getByRole("button", { name: process.env.CLICK, exact: true }).first().click();
-    await page.waitForTimeout(3500);
+    await page.waitForTimeout(Number(process.env.AFTER ?? 3500));
   }
-  await page.screenshot({ path: process.env.OUT ?? "shots/out.png" });
+  if (process.env.PROBE) console.log("PROBE", (await page.locator(process.env.PROBE).first().innerText()).slice(0, 200));
+  await page.screenshot({ path: process.env.OUT ?? "shots/out/out.png" });
   console.log("ERRORS", JSON.stringify(errs.slice(0, 5)));
 });

@@ -20,6 +20,16 @@
   - Fixes:
     - Materials did not recompile when switching to x-ray (now keyed by transparency).
     - The Next 16 `params` access needed a Suspense boundary.
+- **Phase 3:** the landing page was rebuilt from scratch.
+  - GSAP ScrollTrigger and Lenis.
+  - A pinned cinematic hero with the high-detail CNC-04 that goes from exterior to x-ray, then the bearing failing with sparks, then exploded, with scrubbed captions and a live BPFO readout.
+  - A marquee, a pinned word-scrub statement, and a pinned horizontal gallery of twin renders.
+  - A gapless bento of six live instruments.
+  - Stacked decision cards and a massive CTA with a footer.
+  - Old `StoryScene`, `SunRoof` and `LiveLab` removed.
+  - Verified by desktop and mobile viewport sweeps (`shots/sweep.spec.ts`): no dead bands.
+  - Fixes: the marquee wrapped into a block; the H1 broke onto three lines; stacked cards dimmed too early.
+  - Playwright now runs with SwiftShader WebGL. There are 17 tests, including the landing and all four twins.
 - Later phases are appended below as they land.
 
 ### Session 3 (commit 4f274ee)

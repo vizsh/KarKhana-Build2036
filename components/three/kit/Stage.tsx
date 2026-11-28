@@ -11,7 +11,7 @@ function Floor({ size, repeat }: { size: number; repeat: number }) {
   return (
     <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
       <circleGeometry args={[size, 96]} />
-      <meshStandardMaterial normalMap={t.normalMap} roughnessMap={t.roughnessMap} normalScale={new THREE.Vector2(0.6, 0.6)} color="#3f4244" roughness={0.75} metalness={0.05} envMapIntensity={0.7} />
+      <meshStandardMaterial normalMap={t.normalMap} normalScale={new THREE.Vector2(0.5, 0.5)} color="#3a3d3f" roughness={0.82} metalness={0.04} envMapIntensity={0.55} />
     </mesh>
   );
 }

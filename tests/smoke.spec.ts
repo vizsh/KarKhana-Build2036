@@ -14,7 +14,7 @@ async function errorsOn(page: Page) {
 
 test("every workspace loads without runtime errors", async ({ page }) => {
   const errs = await errorsOn(page);
-  for (const path of ["/floor", "/live", "/inspect", "/signals", "/diagnosis", "/maintenance", "/flow", "/growth", "/energy", "/onboard", "/data", "/vision"]) {
+  for (const path of ["/floor", "/live", "/twins/cnc-04", "/inspect", "/signals", "/diagnosis", "/maintenance", "/flow", "/growth", "/energy", "/onboard", "/data", "/vision"]) {
     await page.goto(path);
     await expect(page.getByRole("link", { name: /Karkhana AI, home/i })).toBeVisible();
   }
@@ -80,15 +80,33 @@ test("PVGIS route validates input", async ({ request }) => {
 
 test("landing runs the engine live and links into the plant", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText("PIB MSME factsheet, 2026")).toBeVisible();
-  await page.getByRole("link", { name: "Run the engine" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Know which machine will stop");
+  await expect(page.getByText("PIB MSME factsheet, 2026")).toBeAttached();
   const wear = page.getByLabel("Outer-race wear");
+  await wear.scrollIntoViewIfNeeded();
   await wear.fill("0");
-  await expect(page.getByText("No rising trend to extrapolate.")).toBeVisible({ timeout: 15000 });
-  await page.getByRole("button", { name: "Late" }).click();
-  await expect(page.getByText(/Experimental: (at this rate|already at)/)).toBeVisible({ timeout: 15000 });
-  await page.getByRole("link", { name: "Enter the plant" }).first().click();
+  await expect(page.getByText("Inside its own baseline")).toBeVisible({ timeout: 15000 });
+  await wear.fill("0.95");
+  await expect(page.getByText("Bearing hypothesis raised")).toBeVisible({ timeout: 15000 });
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Enter the plant" }).click();
   await expect(page).toHaveURL(/\/floor$/);
+});
+
+test("every twin loads and its scenario timeline plays", async ({ page }) => {
+  const errs: string[] = [];
+  page.on("pageerror", (e) => errs.push(e.message));
+  for (const id of ["cnc-04", "lathe-05", "comp-06", "pv-roof"]) {
+    await page.goto(`/twins/${id}`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole("slider", { name: "Scenario time" })).toBeVisible();
+  }
+  await page.goto("/twins/cnc-04?scenario=bearing-spall");
+  await page.getByRole("button", { name: "Pause the scenario" }).click();
+  await page.getByRole("button", { name: "Fault", exact: true }).click();
+  await expect(page.getByText(/^Fault · Day/)).toBeVisible({ timeout: 10000 });
+  await expect(page.getByText(/SPINDLE VIBRATION HIGH|SPINDLE STOPPED/).first()).toBeVisible();
+  await page.getByRole("button", { name: "X-ray" }).click();
+  expect(errs).toEqual([]);
 });
 
 test("diagnosis shows an experimental time-to-alarm band only when there is a trend", async ({ page }) => {

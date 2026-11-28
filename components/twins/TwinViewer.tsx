@@ -59,11 +59,15 @@ export function TwinViewer({ machineId }: { machineId: string }) {
   });
   const scenario = twin.scenarios.find((s) => s.id === scenarioId) ?? twin.scenarios[0];
   const series = useMemo(() => sampleScenario(twin.id, scenario.id, N), [twin.id, scenario.id]);
-  const [view, setView] = useState<ViewMode>("exterior");
-  const [playing, setPlaying] = useState(!reduce);
+  // ?clean=1&view=cutaway&u=0.7 renders a HUD-free beauty shot (used for the landing renders)
+  const q = useMemo(() => (typeof window === "undefined" ? new URLSearchParams() : new URLSearchParams(window.location.search)), []);
+  const clean = q.get("clean") === "1";
+  const u0 = Math.min(0.99, Math.max(0, Number(q.get("u") ?? 0.02) || 0.02));
+  const [view, setView] = useState<ViewMode>((q.get("view") as ViewMode) || "exterior");
+  const [playing, setPlaying] = useState(!reduce && !clean);
   const [speed, setSpeed] = useState(1);
-  const [u, setU] = useState(0.02);
-  const uRef = useRef(0.02);
+  const [u, setU] = useState(u0);
+  const uRef = useRef(u0);
   const [picked, setPicked] = useState<string | null>(scenario.componentId);
   const [hover, setHover] = useState<string | null>(null);
   const cc = useRef<CameraControls>(null);
@@ -91,9 +95,6 @@ export function TwinViewer({ machineId }: { machineId: string }) {
 
   const frame: TwinFrame = useMemo(() => scenario.frame(u), [scenario, u]);
   const cam = CAM[twin.kind];
-  useEffect(() => {
-    void cc.current?.setLookAt(...cam.pos, ...cam.look, !reduce);
-  }, [twin.kind, cam, reduce]);
 
   const seek = (v: number) => {
     uRef.current = Math.max(0, Math.min(0.999, v));
@@ -140,7 +141,7 @@ export function TwinViewer({ machineId }: { machineId: string }) {
     <div className="workspace relative overflow-hidden bg-[#0c0f10]">
       {/* 3D */}
       <div className="absolute inset-0">
-        <KitCanvas hdri={twin.kind === "pv" ? "sky" : "warehouse"} showEnvBackground={false} envIntensity={twin.kind === "pv" ? 0.7 : 0.9} background={twin.kind === "pv" ? "#1a2329" : "#0f1213"} camera={{ position: cam.pos, fov: 34, near: 0.05, far: 120 }} ariaLabel={`3D twin of ${twin.name}`}>
+        <KitCanvas hdri={twin.kind === "pv" ? "sky" : "warehouse"} showEnvBackground={twin.kind === "pv"} envIntensity={twin.kind === "pv" ? 0.7 : 0.9} background={twin.kind === "pv" ? "#1a2329" : "#0f1213"} camera={{ position: cam.pos, fov: 34, near: 0.05, far: 120 }} ariaLabel={`3D twin of ${twin.name}`}>
           {twin.kind !== "pv" && <FloorStage size={10} />}
           <Suspense fallback={null}>
             {twin.kind === "vmc" && (
@@ -165,9 +166,12 @@ export function TwinViewer({ machineId }: { machineId: string }) {
             {twin.kind === "pv" && <PVArray {...common} vis={frame.vis} hmi={hmiGeneric} />}
           </Suspense>
           <CameraControls ref={cc} makeDefault minDistance={cam.min} maxDistance={cam.max} maxPolarAngle={Math.PI / 2.05} smoothTime={0.6} />
+          <CamShot cc={cc} pos={cam.pos} look={cam.look} animate={!reduce && !clean} />
         </KitCanvas>
       </div>
 
+      {!clean && (
+      <>
       {/* hover tag */}
       <AnimatePresence>
         {hoverComp && (
@@ -315,8 +319,10 @@ export function TwinViewer({ machineId }: { machineId: string }) {
         <Timeline stages={scenario.stages} u={u} onSeek={seek} series={series} />
       </div>
 
+      </>
+      )}
       {/* mobile: view and story fallback */}
-      <div className="glass absolute inset-x-4 top-[calc(100%-15rem)] rounded-[6px] p-3 md:hidden">
+      <div className={clsx("glass absolute inset-x-4 top-[calc(100%-15rem)] rounded-[6px] p-3 md:hidden", clean && "hidden")}>
         <p className="text-[13px] leading-snug text-fg">{story.what}</p>
         <div className="mt-2 flex gap-1">
           {VIEWS.map(({ v, label }) => (
@@ -328,6 +334,14 @@ export function TwinViewer({ machineId }: { machineId: string }) {
       </div>
     </div>
   );
+}
+
+/** Sets the camera once the canvas has mounted CameraControls (a parent effect runs too early). */
+function CamShot({ cc, pos, look, animate }: { cc: React.RefObject<CameraControls | null>; pos: [number, number, number]; look: [number, number, number]; animate: boolean }) {
+  useEffect(() => {
+    void cc.current?.setLookAt(...pos, ...look, animate);
+  }, [cc, pos, look, animate]);
+  return null;
 }
 
 function level(c: ChannelDef, v: number): "ok" | "warn" | "alarm" {

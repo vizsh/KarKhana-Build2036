@@ -231,3 +231,30 @@ input[type="range"].machined::-moz-range-thumb {
   backdrop-filter: blur(14px) saturate(1.2);
   -webkit-backdrop-filter: blur(14px) saturate(1.2);
 }
+
+/* Landing: marquee */
+.marquee-row { overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.marquee-track { display: inline-flex; width: max-content; animation: marquee 42s linear infinite; }
+.marquee-reverse { animation-direction: reverse; animation-duration: 60s; }
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .marquee-track { animation: none; } }
+
+/* Landing: bento cell with depth and a cursor-following sheen */
+.bento-cell {
+  background: linear-gradient(165deg, #161a1b 0%, #101314 100%);
+  border: 1px solid rgb(255 255 255 / 0.07);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 30px 60px -40px rgb(0 0 0 / 0.9);
+  transition: transform 0.6s cubic-bezier(0.2, 0, 0, 1), border-color 0.4s;
+}
+.bento-cell:hover { transform: translateY(-3px); border-color: rgb(255 255 255 / 0.14); }
+
+/* Film grain over the landing, very light */
+.landing::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}

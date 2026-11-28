@@ -20,6 +20,23 @@
 
 `app/layout.tsx` renders, in order: `<StoreSync/>`, `<TopRail/>` (which returns null on `/` and `/owner`), the page, and `<CommandPalette/>`. Page metadata is a static `export const metadata` in each page file.
 
+## Landing page (`/`, rebuilt in Phase 3)
+
+`components/landing/Landing.tsx` uses GSAP ScrollTrigger synced to Lenis: `lenis.on("scroll", ScrollTrigger.update)` and `gsap.ticker` drives `lenis.raf`. Everything is set up inside `gsap.context` plus `gsap.matchMedia`, so pins and scrubs only run with `prefers-reduced-motion: no-preference`. The horizontal gallery only runs at 768 px and wider.
+
+| Section | Technique | Content |
+|---|---|---|
+| Nav | Floating `.glass` pill | Brand, Twins, Live, Decide, Solar, Enter the plant |
+| Hero | Pinned for 320% of the viewport, scrubbed timeline | `HeroScene.tsx` (KitCanvas, the high-detail VMC, dust, an overhead spot). Camera keyframes are interpolated from `hero.p`. `heroStage(p)` moves exterior, then cutaway (bearing fault severity ramps from 0 to 0.95, with sparks), then exploded. DOM: H1 (two lines, `max-w-7xl`), two CTAs, sensor HUD chips, the live BPFO readout from `analyze()`, three scrubbed captions and a progress line. |
+| Marquee | CSS keyframes, two rows in opposite directions | Capabilities, and mono readouts taken from engine outputs |
+| Statement | Pinned for 140%, word-by-word opacity scrub (`.st-word`) | Sourced figures [1] to [3] |
+| Twins | Pinned horizontal track, image scale on `containerAnimation` | Real renders of the four twins (`public/renders/*.jpg`, produced by `shots/renders.spec.ts` with `?clean=1`) |
+| Bento | Gapless 4 x 3, `grid-flow-dense`: A(2x2) B(2x1) / C D / E(2x1) F(2x1) | `Bento.tsx`: live engine envelope spectrum with a wear slider; a streaming scope; the owner tear-tag; live `/api/health`; the line-flow animation from `simulateLine`; a solar day from `sunPosition` |
+| Decision | Sticky stacked cards; previous card scales to 0.92 and dims | Tag, Evidence (z-score bars), Cost (`decide()`), Approval (phone mock in Hindi) |
+| Action | Massive CTA and footer columns | Links to every tool |
+
+The page has light film grain (`.landing::after`, SVG noise at 5% opacity) and `.bento-cell` depth. No stock imagery is used: every image is a render of the project's own twins.
+
 ## Design system ("Plate & Tag")
 
 Tokens are CSS variables in `app/globals.css` (`:root`), mapped into Tailwind with `@theme`.
@@ -45,11 +62,14 @@ Utility classes in `globals.css`:
 - `.workspace`: viewport-height canvas below the rail.
 - `.no-scrollbar`.
 
-Typography roles:
-- `font-display` (Barlow Condensed): headings and engraving.
-- `font-sans` (Barlow): body.
-- `font-mono` (Martian Mono): instrument labels and numbers.
+Typography roles (since Phase 4):
+- `font-headline` (Geist, semibold, negative tracking): headlines.
+- `font-sans` (Geist): body.
+- `font-mono` (Geist Mono): data and labels.
+- `font-display` (Barlow Condensed): engraved plates and tags only.
 - `font-deva` (Mukta): Hindi.
+
+The `.glass` panel is reserved for HUDs over 3D and the landing nav.
 
 One radius system: 1 to 2 px on plates and buttons, die-cut corners on tags. The icon set is Phosphor only.
 

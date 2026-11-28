@@ -39,7 +39,8 @@ function Module({ x, z, stringId, soil, hot, hotSpot }: { x: number; z: number; 
           color={thermalOn ? thermalColor(t) : glassCol}
           roughness={0.12 + soil * 2}
           metalness={0.1}
-          clearcoat={1 - Math.min(1, soil * 3)}
+          clearcoat={0.55 - Math.min(0.55, soil * 2)}
+          envMapIntensity={0.45}
           clearcoatRoughness={0.05 + soil}
           emissive={isHi ? "#9fe3d4" : "#000000"}
           emissiveIntensity={isHi ? 0.35 : 0}
