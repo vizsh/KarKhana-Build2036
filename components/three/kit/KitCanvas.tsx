@@ -53,7 +53,7 @@ export function KitCanvas({
   return (
     <Canvas
       className={className}
-      shadows={tier === "low" ? "basic" : "soft"}
+      shadows="soft"
       dpr={q.dpr}
       frameloop={frameloop}
       camera={camera ?? { position: [4, 3, 6], fov: 35, near: 0.05, far: 200 }}

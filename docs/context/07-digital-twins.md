@@ -87,6 +87,34 @@ All models use the rig in `components/three/kit/rig.tsx`:
 
 X-ray turns `shell` parts to 5% opacity and draws cyan `Edges`.
 
+## The plant (`/floor`, rebuilt in Phase 5)
+
+`components/three/plant/Factory.tsx` with `components/three/FloorScene.tsx`, on `KitCanvas` (warehouse HDRI, AO, bloom):
+
+- **Building:** a 28 m x 18 m steel portal-frame shed (`SHED` constant: x -3..25, z -2..16, eaves 6 m, ridge 7.6 m).
+  - Instanced I-section columns, rafters, purlins and cross bracing.
+  - Brick dado walls; profiled cladding (Poly Haven normal and roughness maps, grey finish).
+  - Ribbon glazing, skylights and a roller shutter.
+  - The front and right walls are cut down to dado height so the floor reads from outside.
+- **Floor:** epoxy (CC0 normal map) with yellow aisle and bay markings, a green walkway, and hazard hatching around the compressor bay.
+- **Services:** instanced high-bay lights with emissive faces (bloom), cable trays at 4.5 m with drops to each machine, and the blue compressed-air ring main with drops and FRL units.
+- **Fit-out:**
+  - An MCC panel line-up with indicator lamps.
+  - Pallet racking with bar stock.
+  - Deburr and inspection benches (stations 4 and 5 of the line model).
+  - Tote crates.
+- **Life:**
+  - Three walking workers in hard hats and hi-vis, with procedural limb swing along aisle paths.
+  - A technician standing at CNC-04.
+  - A tote trolley following the bracket-line routing (lathe, drill, mill, then the benches).
+- **Machines:** the twin models themselves. VMC in `low` detail for CNC-01 to CNC-03 and `hero` detail for CNC-04; `Lathe` and `Compressor` in `low` detail.
+- **Status in space:** `StatusHalo` rings (pulsing for inspect, attention and stop), stack-light beacons, and a toggleable floor heat map (`HeatMap`: canvas radial gradients from simulated surface temperatures).
+- **Navigation:**
+  - Click-to-fly to a machine opens a plate plus a glass panel with "Open the digital twin" (CNC-04, LATHE-05, COMP-06) or "Add sensors".
+  - A seven-waypoint fly-through tour, stopped by any user drag.
+  - Top view and reset.
+- **Labels:** nameplates are plain DOM positioned from a per-frame projection (`Projector` writes `anchors`; `FloorWorkspace` moves the elements in rAF). This replaced drei `Html` labels, whose separate React roots logged "synchronously unmount a root" warnings.
+
 ## How to add a new twin (pattern)
 
 1. **Simulation:** add a pure module in `lib/twins/` (or `lib/engine/`) that, for a scenario and time `t`, returns the machine's state, with signals and per-component condition. Use `mulberry32` for randomness.

@@ -30,6 +30,9 @@
   - Verified by desktop and mobile viewport sweeps (`shots/sweep.spec.ts`): no dead bands.
   - Fixes: the marquee wrapped into a block; the H1 broke onto three lines; stacked cards dimmed too early.
   - Playwright now runs with SwiftShader WebGL. There are 17 tests, including the landing and all four twins.
+- **Phase 5:** the plant was rebuilt as a detailed facility (see 07-digital-twins.md, "The plant").
+  - `ShopProps.tsx` removed.
+  - `KitCanvas` keeps a constant soft shadow mode; switching shadow modes on tier changes re-created labels.
 - Later phases are appended below as they land.
 
 ### Session 3 (commit 4f274ee)
