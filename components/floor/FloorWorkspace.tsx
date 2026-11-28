@@ -2,12 +2,13 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowRight, ArrowsOutCardinal, CornersIn, Cube, MapTrifold, Lightning, Thermometer, Waveform } from "@phosphor-icons/react";
+import { ArrowRight, ArrowsOutCardinal, CornersIn, Cube, MapTrifold, Lightning, Thermometer, Waveform, FilmSlate, Fire, Stop } from "@phosphor-icons/react";
 import { plant } from "@/lib/plant";
 import { useAnalysis, useMachineTag } from "@/lib/useAnalysis";
+import { twinById } from "@/lib/twins/registry";
 import { Engraved, Plate, PlateField } from "@/components/world/Plate";
 import { InspectionTag } from "@/components/world/Tag";
 import { ProvenanceMark } from "@/components/world/Marks";
@@ -35,7 +36,26 @@ export function FloorWorkspace() {
   const hero = useMachineTag("cnc-04", analysis.tag);
   const [view, setView] = useState<"3d" | "plan">("3d");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [heat, setHeat] = useState(false);
+  const [touring, setTouring] = useState(false);
   const scene = useRef<FloorHandle>(null);
+  const anchors = useRef<Record<string, { x: number; y: number; visible: boolean }>>({});
+  const labelEls = useRef<Record<string, HTMLDivElement | null>>({});
+  // move the DOM nameplates to the projected anchors every frame
+  useEffect(() => {
+    let raf = 0;
+    const loop = () => {
+      for (const [id, el] of Object.entries(labelEls.current)) {
+        const a = anchors.current[id];
+        if (!el || !a) continue;
+        el.style.transform = `translate3d(${a.x}px, ${a.y}px, 0) translate(-50%, -100%)`;
+        el.style.opacity = a.visible ? "1" : "0";
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [view]);
 
   const machines: FloorMachine[] = useMemo(
     () =>
@@ -46,13 +66,34 @@ export function FloorWorkspace() {
       }),
     [hero.tag, hero.note, analysis],
   );
+  // simulated surface temperatures for the floor heat map
+  const temps = useMemo(() => {
+    const t: Record<string, number> = {};
+    machines.forEach((m) => {
+      t[m.id] = m.id === "cnc-04" ? analysis.sf.tempC + 8 : m.tag === "idle" ? 27 : m.tag === "ok" ? 36 : 54;
+    });
+    return t;
+  }, [machines, analysis.sf.tempC]);
   const tagged = machines.filter((m) => m.tag !== "ok" && m.tag !== "idle");
   const selected = machines.find((m) => m.id === selectedId) ?? null;
+  const twin = selected ? twinById(selected.id) : undefined;
 
   const select = (id: string) => {
     setSelectedId(id);
+    setTouring(false);
     const m = machines.find((x) => x.id === id);
     if (m) scene.current?.focus(m);
+  };
+  const tour = async () => {
+    if (touring) {
+      scene.current?.stopTour();
+      setTouring(false);
+      return;
+    }
+    setSelectedId(null);
+    setTouring(true);
+    await scene.current?.tour();
+    setTouring(false);
   };
 
   if (view === "plan") {
@@ -65,62 +106,82 @@ export function FloorWorkspace() {
   }
 
   return (
-    <div className="workspace relative overflow-hidden">
+    <div className="workspace relative overflow-hidden bg-[#101315]">
       <div className="absolute inset-0">
-        <FloorScene ref={scene} machines={machines} selectedId={selectedId} onSelect={select} axis={axis} reduceMotion={reduce} />
+        <FloorScene ref={scene} machines={machines} selectedId={selectedId} onSelect={select} axis={axis} reduceMotion={reduce} heat={heat} temps={temps} anchors={anchors} />
       </div>
 
-      {/* headline: what the floor says right now */}
-      <div className="pointer-events-none absolute left-4 top-5 max-w-[34rem] md:left-8 md:top-7">
-        <h1 className="font-display text-[30px] font-semibold leading-[1.02] text-fg md:text-[40px]" style={{ textShadow: "0 2px 18px rgb(0 0 0 / 0.6)" }}>
-          {machines.length} machines on the floor.
-          <br />
-          <span className={tagged.length ? "text-inspect" : "text-ok"}>
+      {/* nameplates, positioned from the 3D projection */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        {machines.map((m) => (
+          <div key={m.id} ref={(el) => void (labelEls.current[m.id] = el)} className="absolute left-0 top-0 flex flex-col items-center gap-1.5 opacity-0 transition-opacity duration-200 will-change-transform">
+            <button
+              type="button"
+              onClick={() => select(m.id)}
+              className={clsx("glass pointer-events-auto whitespace-nowrap rounded-full px-3 py-1 text-left", selectedId === m.id && "outline outline-1 outline-offset-2 outline-[#7fd6c4]")}
+              aria-label={`${m.name}, ${m.tag}`}
+            >
+              <span className="font-headline text-[13.5px] font-semibold tracking-[-0.01em] text-fg">{m.name}</span>
+              <span className="ml-2 font-mono text-[9.5px] uppercase text-fg-faint">{m.tag === "idle" ? "idle" : m.running ? "running" : "stopped"}</span>
+            </button>
+            {m.tag !== "ok" && m.tag !== "idle" && <InspectionTag state={m.tag} machine={m.name} size="xs" swing={false} />}
+          </div>
+        ))}
+      </div>
+
+      {/* headline */}
+      <div className="glass pointer-events-none absolute left-4 top-4 max-w-[30rem] rounded-[14px] px-5 py-4 md:left-6 md:top-6">
+        <p className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-fg-faint">
+          {plant.name} · {plant.shift} · live
+        </p>
+        <h1 className="mt-1.5 font-headline text-[26px] font-semibold leading-[1.05] tracking-[-0.02em] text-fg md:text-[32px]">
+          {machines.length} machines on the floor.{" "}
+          <span className={tagged.length ? "text-[#ff9a72]" : "text-[#6fd39a]"}>
             {tagged.length === 0 ? "None need attention." : tagged.length === 1 ? "One carries a tag." : `${tagged.length} carry tags.`}
           </span>
         </h1>
-        <p className="mt-2 max-w-[44ch] text-[14px] leading-relaxed text-fg-dim">
-          {plant.name}, {plant.shift}. Drag to orbit, scroll to zoom, select a nameplate to focus a machine.
-        </p>
+        <p className="mt-1.5 text-[13px] leading-relaxed text-fg-dim">Drag to orbit, scroll to zoom. Select a machine to fly in and open its twin.</p>
       </div>
 
       {/* view controls */}
-      <div className="absolute bottom-5 left-4 flex items-center gap-2 md:left-8">
+      <div className="glass absolute bottom-4 left-4 flex flex-wrap items-center gap-1 rounded-full p-1 md:bottom-6 md:left-6">
         <ViewSwitch view={view} setView={setView} />
-        <button type="button" onClick={() => scene.current?.top()} className="instrument flex h-9 items-center gap-1.5 rounded-[2px] px-3 font-display text-[13px] font-semibold uppercase tracking-[0.06em] text-fg hover:bg-graphite-3">
-          <ArrowsOutCardinal size={15} aria-hidden /> Top
-        </button>
-        <button
-          type="button"
+        <CtlButton onClick={tour} pressed={touring} icon={touring ? Stop : FilmSlate} label={touring ? "Stop tour" : "Fly-through"} />
+        <CtlButton onClick={() => setHeat((h) => !h)} pressed={heat} icon={Fire} label="Heat map" />
+        <CtlButton onClick={() => scene.current?.top()} icon={ArrowsOutCardinal} label="Top" />
+        <CtlButton
           onClick={() => {
             setSelectedId(null);
+            setTouring(false);
             scene.current?.reset();
           }}
-          className="instrument flex h-9 items-center gap-1.5 rounded-[2px] px-3 font-display text-[13px] font-semibold uppercase tracking-[0.06em] text-fg hover:bg-graphite-3"
-        >
-          <CornersIn size={15} aria-hidden /> Reset view
-        </button>
+          icon={CornersIn}
+          label="Reset"
+        />
       </div>
 
       {/* production strip */}
-      <div className="instrument absolute bottom-5 right-4 hidden items-stretch rounded-[2px] md:flex md:right-8">
+      <div className="glass absolute bottom-4 right-4 hidden items-stretch overflow-hidden rounded-[14px] md:bottom-6 md:right-6 md:flex">
         {machines.map((m) => (
-          <button
-            key={m.id}
-            type="button"
-            onClick={() => select(m.id)}
-            className={clsx("flex flex-col items-start gap-0.5 border-r border-[var(--rule)] px-3 py-2 text-left last:border-r-0 hover:bg-graphite-3", selectedId === m.id && "bg-graphite-3")}
-          >
-            <span className="font-display text-[13px] font-semibold tracking-[0.06em] text-fg">{m.name}</span>
+          <button key={m.id} type="button" onClick={() => select(m.id)} className={clsx("flex flex-col items-start gap-0.5 border-r border-white/10 px-3.5 py-2.5 text-left transition-colors last:border-r-0 hover:bg-white/[0.06]", selectedId === m.id && "bg-white/[0.08]")}>
+            <span className="font-headline text-[13.5px] font-semibold text-fg">{m.name}</span>
             <span className="flex items-center gap-1.5 font-mono text-[10px] uppercase text-fg-dim">
-              <StateBar tag={m.tag} />
+              <StateDot tag={m.tag} />
               {m.tag === "idle" ? "Idle" : m.tag === "ok" ? "Running" : m.tag}
             </span>
           </button>
         ))}
       </div>
 
-      {/* selected machine: floating inspection plate */}
+      {heat && (
+        <div className="glass absolute left-1/2 top-4 flex -translate-x-1/2 items-center gap-3 rounded-full px-4 py-1.5 md:top-6">
+          <span className="font-mono text-[10.5px] uppercase text-fg-faint">Surface heat</span>
+          <span className="h-1.5 w-28 rounded-full bg-[linear-gradient(90deg,#3caaff,#ffaa28,#ff4628)]" />
+          <ProvenanceMark kind="simulated" />
+        </div>
+      )}
+
+      {/* selected machine */}
       <AnimatePresence>
         {selected && (
           <motion.aside
@@ -129,13 +190,15 @@ export function FloorWorkspace() {
             animate={{ opacity: 1, x: 0 }}
             exit={reduce ? undefined : { opacity: 0, x: 16 }}
             transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-            className="absolute right-4 top-5 w-[min(360px,calc(100%-2rem))] md:right-8 md:top-7"
+            className="absolute right-4 top-4 w-[min(360px,calc(100%-2rem))] md:right-6 md:top-6"
             aria-label={`${selected.name} details`}
           >
             <Plate inset={9} className="px-6 pb-5 pt-6">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <Engraved as="h2" className="text-[34px] font-bold leading-[0.9] tracking-[0.06em]">{selected.name}</Engraved>
+                  <Engraved as="h2" className="text-[34px] font-bold leading-[0.9] tracking-[0.06em]">
+                    {selected.name}
+                  </Engraved>
                   <p className="engraved mt-1.5 text-[13.5px]">{selected.model}</p>
                 </div>
                 <ProvenanceMark kind="simulated" onPlate className="mt-1" />
@@ -147,33 +210,45 @@ export function FloorWorkspace() {
               </div>
               <p className="engraved mt-3 border-t border-ink/20 pt-3 text-[13.5px] leading-snug">{selected.temperament}</p>
             </Plate>
-            <div className="mt-4 flex items-start gap-4">
-              {selected.tag !== "idle" && <InspectionTag state={selected.tag} machine={selected.name} note={selected.stateNote} size="lg" className="shrink-0" />}
-              <div className="min-w-0 flex-1 pt-1">
-                {selected.tag === "idle" && <p className="mb-3 text-[13.5px] leading-snug text-fg-dim">{selected.stateNote}</p>}
-                <h3 className="font-display text-[12px] font-semibold uppercase tracking-[0.1em] text-fg-dim">Sensors</h3>
-                {selected.sensors.length ? (
-                  <ul className="mt-1.5 flex flex-col gap-1.5">
-                    {selected.sensors.map((s) => {
-                      const Icon = sensorIcon[s.kind];
-                      return (
-                        <li key={s.id} className="flex items-center gap-2 text-[13px] text-fg">
-                          <Icon size={15} className="text-signal" aria-hidden />
-                          {s.placement}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                ) : (
-                  <p className="mt-1.5 text-[13px] leading-snug text-fg-faint">Not instrumented. Monitoring needs at least a panel current clamp.</p>
-                )}
-                {selected.id === "cnc-04" ? (
-                  <Link href="/inspect" className="mat-aluminium engraved mt-4 inline-flex h-10 items-center gap-2 rounded-[2px] px-4 font-display text-[14px] font-semibold uppercase tracking-[0.08em]">
-                    Open inspection <ArrowRight size={16} weight="bold" aria-hidden />
+            <div className="glass mt-3 rounded-[14px] p-4">
+              <div className="flex items-start gap-4">
+                {selected.tag !== "idle" && <InspectionTag state={selected.tag} machine={selected.name} note={selected.stateNote} size="sm" className="shrink-0" />}
+                <div className="min-w-0 flex-1">
+                  {selected.tag === "idle" && <p className="mb-3 text-[13.5px] leading-snug text-fg-dim">{selected.stateNote}</p>}
+                  <h3 className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-fg-faint">Sensors</h3>
+                  {selected.sensors.length ? (
+                    <ul className="mt-1.5 flex flex-col gap-1.5">
+                      {selected.sensors.map((s) => {
+                        const Icon = sensorIcon[s.kind];
+                        return (
+                          <li key={s.id} className="flex items-center gap-2 text-[13px] text-fg">
+                            <Icon size={15} className="text-signal" aria-hidden />
+                            {s.placement}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : (
+                    <p className="mt-1.5 text-[13px] leading-snug text-fg-faint">Not instrumented yet. A panel current clamp is enough to start.</p>
+                  )}
+                </div>
+              </div>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {twin ? (
+                  <Link href={`/twins/${twin.id}`} className="group inline-flex h-10 items-center gap-2 rounded-full bg-paper pl-4 pr-1.5 text-[13.5px] font-semibold text-ink">
+                    Open the digital twin
+                    <span className="grid h-7 w-7 place-items-center rounded-full bg-ink text-paper transition-transform group-hover:translate-x-0.5">
+                      <ArrowRight size={13} weight="bold" />
+                    </span>
                   </Link>
                 ) : (
-                  <Link href="/onboard" className="mt-4 inline-flex h-10 items-center gap-2 rounded-[2px] border border-[var(--rule)] px-4 font-display text-[14px] font-semibold uppercase tracking-[0.08em] text-fg hover:bg-graphite-3">
-                    Add sensors <ArrowRight size={16} weight="bold" aria-hidden />
+                  <Link href="/onboard" className="inline-flex h-10 items-center gap-2 rounded-full border border-white/15 px-4 text-[13.5px] font-medium text-fg hover:bg-white/[0.06]">
+                    Add sensors <ArrowRight size={13} weight="bold" />
+                  </Link>
+                )}
+                {selected.id === "cnc-04" && (
+                  <Link href="/inspect" className="inline-flex h-10 items-center rounded-full border border-white/15 px-4 text-[13.5px] font-medium text-fg hover:bg-white/[0.06]">
+                    Inspection bench
                   </Link>
                 )}
               </div>
@@ -185,30 +260,29 @@ export function FloorWorkspace() {
   );
 }
 
-function StateBar({ tag }: { tag: string }) {
-  const c = tag === "ok" ? "var(--ok)" : tag === "idle" ? "var(--fg-faint)" : tag === "stop" ? "var(--stop)" : tag === "scheduled" ? "var(--brass)" : "var(--inspect)";
-  return <span aria-hidden className="inline-block h-2.5 w-1" style={{ background: c }} />;
+function CtlButton({ onClick, icon: Icon, label, pressed }: { onClick: () => void; icon: typeof Cube; label: string; pressed?: boolean }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={pressed} className={clsx("inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] transition-colors", pressed ? "bg-paper text-ink" : "text-fg-dim hover:bg-white/[0.07] hover:text-fg")}>
+      <Icon size={15} aria-hidden /> {label}
+    </button>
+  );
+}
+
+function StateDot({ tag }: { tag: string }) {
+  const c = tag === "ok" ? "#43c47a" : tag === "idle" ? "var(--fg-faint)" : tag === "stop" ? "#ff5a47" : tag === "scheduled" ? "#7fb2ff" : "#ffb21e";
+  return <span aria-hidden className="inline-block h-2 w-2 rounded-full" style={{ background: c }} />;
 }
 
 function ViewSwitch({ view, setView, className }: { view: "3d" | "plan"; setView: (v: "3d" | "plan") => void; className?: string }) {
   return (
-    <div role="group" aria-label="Floor view" className={clsx("instrument flex rounded-[2px] p-0.5", className)}>
+    <div role="group" aria-label="Floor view" className={clsx("flex rounded-full", view === "plan" && "glass p-1", className)}>
       {(
         [
           ["3d", "Floor", Cube],
           ["plan", "Plan", MapTrifold],
         ] as const
       ).map(([v, label, Icon]) => (
-        <button
-          key={v}
-          type="button"
-          aria-pressed={view === v}
-          onClick={() => setView(v)}
-          className={clsx(
-            "flex h-8 items-center gap-1.5 rounded-[1px] px-3 font-display text-[13px] font-semibold uppercase tracking-[0.06em]",
-            view === v ? "bg-paper text-ink" : "text-fg-dim hover:text-fg",
-          )}
-        >
+        <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={clsx("flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px]", view === v ? "bg-paper font-medium text-ink" : "text-fg-dim hover:text-fg")}>
           <Icon size={15} aria-hidden /> {label}
         </button>
       ))}

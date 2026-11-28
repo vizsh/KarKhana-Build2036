@@ -1,113 +1,178 @@
 "use client";
 
-import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
-import { Canvas } from "@react-three/fiber";
-import { CameraControls, Environment, Html, Lightformer } from "@react-three/drei";
+/* eslint-disable react-hooks/immutability -- camera controls and the projected-anchor map are mutated imperatively by design (per frame, not React state). */
+
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from "react";
+import { CameraControls } from "@react-three/drei";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { VMC } from "./VMC";
-import { Compressor, Lathe, Shed } from "./ShopProps";
-import { InspectionTag } from "@/components/world/Tag";
+import { Lathe } from "./models/Lathe";
+import { Compressor } from "./models/Compressor";
+import { KitCanvas } from "./kit/KitCanvas";
+import { StatusHalo, type BeaconState } from "./kit/parts";
+import { Factory, HeatMap } from "./plant/Factory";
 import type { Machine } from "@/lib/schema";
 import type { AxisTrace } from "@/lib/engine/sim";
 import type { EffectiveTag } from "@/lib/useAnalysis";
 
 export type FloorMachine = Machine & { tag: EffectiveTag | "idle"; running: boolean };
 
-export type FloorHandle = { focus: (m: FloorMachine) => void; reset: () => void; top: () => void };
+export type FloorHandle = { focus: (m: FloorMachine) => void; reset: () => void; top: () => void; tour: () => Promise<void>; stopTour: () => void };
 
-const HOME = { pos: [19.5, 8.2, 23.5] as const, target: [10.5, 0.6, 6.8] as const };
+const HOME = { pos: [26, 13.5, 27] as [number, number, number], target: [10.5, 0.8, 7] as [number, number, number] };
+
+/* A slow fly-through: entrance, down the aisle, past the hero, over the compressor bay, out. */
+const TOUR: [number, number, number, number, number, number, number][] = [
+  [-8, 4.2, 7, 6, 1.4, 7, 2600],
+  [2, 2.6, 7.2, 10, 1.3, 7, 3200],
+  [6.8, 2.2, 7.4, 4, 1.3, 10, 2800],
+  [12, 2.8, 6.8, 16, 1.2, 4, 3000],
+  [17, 3.6, 7.6, 20.5, 1.2, 11, 2800],
+  [22, 9, 20, 10, 0.5, 6, 3200],
+  [...HOME.pos, ...HOME.target, 2600],
+];
 
 function MachineMesh({ m, axis }: { m: FloorMachine; axis: AxisTrace | null }) {
   const status = m.tag === "idle" ? "idle" : m.tag;
-  if (m.type === "vmc") return <VMC detail={m.id === "cnc-04" ? "hero" : "low"} status={status} running={m.running} axis={m.id === "cnc-04" ? axis : null} />;
-  if (m.type === "lathe") return <Lathe running={m.running} />;
-  return <Compressor running={m.running} />;
+  if (m.type === "vmc") return <VMC detail={m.id === "cnc-04" ? "hero" : "low"} status={status} running={m.running} axis={m.id === "cnc-04" ? axis : null} vibration={m.id === "cnc-04" && m.tag !== "ok" ? 0.5 : 0} />;
+  if (m.type === "lathe") return <Lathe detail="low" status={status} running={m.running} speed={2400} />;
+  return <Compressor detail="low" status={status} running={m.running} />;
 }
 
 export const FloorScene = forwardRef<
   FloorHandle,
-  { machines: FloorMachine[]; selectedId: string | null; onSelect: (id: string) => void; axis: AxisTrace | null; reduceMotion: boolean }
->(function FloorScene({ machines, selectedId, onSelect, axis, reduceMotion }, ref) {
+  {
+    machines: FloorMachine[];
+    selectedId: string | null;
+    onSelect: (id: string) => void;
+    axis: AxisTrace | null;
+    reduceMotion: boolean;
+    heat: boolean;
+    temps: Record<string, number>;
+    /** screen positions of each machine's label anchor, written every frame */
+    anchors: React.RefObject<Record<string, { x: number; y: number; visible: boolean }>>;
+  }
+>(function FloorScene({ machines, onSelect, axis, reduceMotion, heat, temps, anchors }, ref) {
   const cc = useRef<CameraControls>(null);
-  useEffect(() => {
-    void cc.current?.setLookAt(...HOME.pos, ...HOME.target, false);
-  }, []);
+  const touring = useRef(false);
 
   useImperativeHandle(ref, () => ({
     focus: (m) => {
       const c = cc.current;
       if (!c) return;
+      touring.current = false;
       const dir = Math.cos(m.floor.rotY) >= 0 ? 1 : -1;
-      void c.setLookAt(m.floor.x + 3.4, 3.1, m.floor.z + 4.6 * dir, m.floor.x, 1.2, m.floor.z, !reduceMotion);
+      void c.setLookAt(m.floor.x + 3.6, 3.2, m.floor.z + 4.8 * dir, m.floor.x, 1.2, m.floor.z, !reduceMotion);
     },
-    reset: () => void cc.current?.setLookAt(...HOME.pos, ...HOME.target, !reduceMotion),
-    top: () => void cc.current?.setLookAt(11, 26, 7.01, 11, 0, 7, !reduceMotion),
+    reset: () => {
+      touring.current = false;
+      void cc.current?.setLookAt(...HOME.pos, ...HOME.target, !reduceMotion);
+    },
+    top: () => {
+      touring.current = false;
+      void cc.current?.setLookAt(11, 34, 7.01, 11, 0, 7, !reduceMotion);
+    },
+    tour: async () => {
+      const c = cc.current;
+      if (!c) return;
+      touring.current = true;
+      const smooth = c.smoothTime;
+      c.smoothTime = 1.4;
+      for (const [px, py, pz, tx, ty, tz, ms] of TOUR) {
+        if (!touring.current) break;
+        void c.setLookAt(px, py, pz, tx, ty, tz, !reduceMotion);
+        await new Promise((r) => setTimeout(r, reduceMotion ? 900 : ms));
+      }
+      c.smoothTime = smooth;
+      touring.current = false;
+    },
+    stopTour: () => {
+      touring.current = false;
+    },
   }));
 
+  const spots = useMemo(() => machines.map((m) => ({ x: m.floor.x, z: m.floor.z, t: temps[m.id] ?? 30 })), [machines, temps]);
+
   return (
-    <Canvas
-      shadows
-      dpr={[1, 1.75]}
-      camera={{ position: [...HOME.pos], fov: 38, near: 0.1, far: 120 }}
-      gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.95 }}
-      onPointerMissed={() => undefined}
-    >
-      <color attach="background" args={["#15181a"]} />
-      <fog attach="fog" args={["#15181a", 26, 60]} />
-      <hemisphereLight args={["#e8e4d6", "#3a3a36", 0.55]} />
+    <KitCanvas background="#101315" bloom={0.65} aoRadius={1.2} camera={{ position: HOME.pos, fov: 36, near: 0.1, far: 160 }} ariaLabel="3D model of Demo Plant 01">
+      <fog attach="fog" args={["#101315", 40, 95]} />
       <directionalLight
-        position={[18, 14, 16]}
-        intensity={1.5}
-        color="#fff3e0"
+        position={[30, 26, 18]}
+        intensity={1.6}
+        color="#fff1dd"
         castShadow
         shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-16}
-        shadow-camera-right={16}
-        shadow-camera-top={14}
-        shadow-camera-bottom={-14}
+        shadow-camera-left={-22}
+        shadow-camera-right={22}
+        shadow-camera-top={18}
+        shadow-camera-bottom={-18}
         shadow-bias={-0.0004}
+        shadow-normalBias={0.03}
       />
-      <Environment resolution={256} frames={1}>
-        <Lightformer form="rect" intensity={2.2} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[20, 1, 1]} />
-        <Lightformer form="rect" intensity={1.2} position={[-8, 3, 4]} rotation-y={Math.PI / 2} scale={[10, 3, 1]} />
-        <Lightformer form="rect" intensity={0.8} color="#ffe7c4" position={[8, 2, -6]} scale={[10, 2, 1]} />
-      </Environment>
+      <hemisphereLight args={["#dfe3e2", "#2c2b28", 0.35]} />
+      <CamInit cc={cc} />
+      <Projector machines={machines} anchors={anchors} />
+      <Factory animate={!reduceMotion} />
+      <HeatMap spots={spots} visible={heat} />
 
-      <Shed />
-
-      {machines.map((m) => (
-        <group key={m.id} position={[m.floor.x, 0, m.floor.z]} rotation={[0, m.floor.rotY, 0]} onClick={(e) => (e.stopPropagation(), onSelect(m.id))}>
-          <MachineMesh m={m} axis={axis} />
-          <Html position={[0, 3.05, 0]} center distanceFactor={13} zIndexRange={[20, 0]}>
-            <button
-              type="button"
-              onClick={() => onSelect(m.id)}
-              className={`mat-aluminium relative block whitespace-nowrap rounded-[2px] px-2.5 py-1.5 text-left ${selectedId === m.id ? "outline outline-1 outline-offset-2 outline-[var(--signal)]" : ""}`}
-              aria-label={`${m.name}, ${m.tag}`}
+      {machines.map((m) => {
+        const state: BeaconState = m.tag === "idle" ? "idle" : m.tag;
+        return (
+          <group key={m.id} position={[m.floor.x, 0, m.floor.z]} rotation={[0, m.floor.rotY, 0]}>
+            <StatusHalo state={state} w={m.type === "compressor" ? 5.2 : 4.2} d={m.type === "compressor" ? 3.6 : 3.8} />
+            <group
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelect(m.id);
+              }}
+              onPointerOver={(e) => {
+                e.stopPropagation();
+                document.body.style.cursor = "pointer";
+              }}
+              onPointerOut={() => (document.body.style.cursor = "")}
             >
-              <span className="engraved block font-display text-[15px] font-bold leading-none tracking-[0.08em]">{m.name}</span>
-              <span className="engraved mt-0.5 block font-mono text-[9px] uppercase text-ink-soft">
-                {m.tag === "idle" ? "Idle" : m.running ? "Running" : "Stopped"}
-              </span>
-            </button>
-            {m.tag !== "ok" && m.tag !== "idle" && (
-              <div className="absolute left-1/2 top-full mt-2 -translate-x-1/2">
-                <InspectionTag state={m.tag} machine={m.name} size="xs" />
-              </div>
-            )}
-          </Html>
-        </group>
-      ))}
+              <MachineMesh m={m} axis={axis} />
+            </group>
+          </group>
+        );
+      })}
 
       <CameraControls
         ref={cc}
         makeDefault
         minDistance={3}
-        maxDistance={42}
-        maxPolarAngle={Math.PI / 2.15}
-        smoothTime={0.55}
+        maxDistance={60}
+        maxPolarAngle={Math.PI / 2.1}
+        smoothTime={0.6}
         draggingSmoothTime={0.12}
+        onStart={() => {
+          touring.current = false;
+        }}
       />
-    </Canvas>
+    </KitCanvas>
   );
 });
+
+/** Projects each machine's label anchor to screen pixels every frame (no React re-render). */
+function Projector({ machines, anchors }: { machines: FloorMachine[]; anchors: React.RefObject<Record<string, { x: number; y: number; visible: boolean }>> }) {
+  const { camera, size } = useThree();
+  const v = useRef(new THREE.Vector3());
+  useFrame(() => {
+    const out = anchors.current;
+    if (!out) return;
+    for (const m of machines) {
+      v.current.set(m.floor.x, m.type === "compressor" ? 3.2 : 3.0, m.floor.z).project(camera);
+      out[m.id] = { x: (v.current.x * 0.5 + 0.5) * size.width, y: (-v.current.y * 0.5 + 0.5) * size.height, visible: v.current.z < 1 && Math.abs(v.current.x) < 1.2 && Math.abs(v.current.y) < 1.2 };
+    }
+  });
+  return null;
+}
+
+function CamInit({ cc }: { cc: React.RefObject<CameraControls | null> }) {
+  useEffect(() => {
+    const id = window.setTimeout(() => void cc.current?.setLookAt(...HOME.pos, ...HOME.target, false), 0);
+    return () => window.clearTimeout(id);
+  }, [cc]);
+  return null;
+}

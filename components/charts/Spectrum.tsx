@@ -105,7 +105,7 @@ export function Spectrum({
         {Array.from({ length: Math.floor((fmax - fmin) / fs) + 1 }, (_, i) => fmin + i * fs).map((f) => (
           <g key={f}>
             <line x1={X(f)} x2={X(f)} y1={8} y2={8 + ph} stroke="rgba(229,225,212,0.07)" />
-            <text x={X(f) + 3} y={H - 6} fill="#7c7c75" fontSize="10" fontFamily="var(--font-martian)">
+            <text x={X(f) + 3} y={H - 6} fill="#7c7c75" fontSize="10" fontFamily="var(--font-geist-mono)">
               {f >= 1000 ? `${(f / 1000).toFixed(f % 1000 ? 1 : 0)}k` : f}
             </text>
           </g>
@@ -113,12 +113,12 @@ export function Spectrum({
         {Array.from({ length: Math.floor((amax * 1.12) / as) + 1 }, (_, i) => i * as).map((a) => (
           <g key={a}>
             <line x1={padL} x2={padL + pw} y1={Y(a)} y2={Y(a)} stroke="rgba(229,225,212,0.07)" />
-            <text x={2} y={Y(a) + 3} fill="#7c7c75" fontSize="10" fontFamily="var(--font-martian)">
+            <text x={2} y={Y(a) + 3} fill="#7c7c75" fontSize="10" fontFamily="var(--font-geist-mono)">
               {a === 0 ? "0" : a < 0.01 ? a.toExponential(0) : a.toFixed(as < 0.1 ? 2 : 1)}
             </text>
           </g>
         ))}
-        <text x={W - 10} y={H - 6} textAnchor="end" fill="#7c7c75" fontSize="10" fontFamily="var(--font-martian)">
+        <text x={W - 10} y={H - 6} textAnchor="end" fill="#7c7c75" fontSize="10" fontFamily="var(--font-geist-mono)">
           Hz
         </text>
 
@@ -128,7 +128,7 @@ export function Spectrum({
           .map((m) => (
             <g key={m.label + m.f}>
               <line x1={X(m.f)} x2={X(m.f)} y1={14} y2={8 + ph} stroke={tone[m.tone ?? "brass"]} strokeDasharray="2 3" />
-              <text x={X(m.f) + 3} y={20} fill={tone[m.tone ?? "brass"]} fontSize="10" fontFamily="var(--font-martian)">
+              <text x={X(m.f) + 3} y={20} fill={tone[m.tone ?? "brass"]} fontSize="10" fontFamily="var(--font-geist-mono)">
                 {m.label}
               </text>
             </g>
@@ -166,7 +166,7 @@ export function Spectrum({
         )}
 
         {hover && (
-          <text x={padL + pw - 2} y={34} textAnchor="end" fill="#e5e1d4" fontSize="10.5" fontFamily="var(--font-martian)">
+          <text x={padL + pw - 2} y={34} textAnchor="end" fill="#e5e1d4" fontSize="10.5" fontFamily="var(--font-geist-mono)">
             {hover.f.toFixed(1)} Hz · {hover.a.toFixed(4)} {unit}
           </text>
         )}

@@ -116,7 +116,7 @@ export function DataWorkspace() {
   return (
     <div className="mx-auto w-full max-w-[1400px] px-4 py-6 md:px-8">
       <header className="max-w-[78ch]">
-        <h1 className="font-display text-[34px] font-semibold leading-none text-fg md:text-[42px]">Import machine data</h1>
+        <h1 className="font-headline text-[34px] font-semibold leading-[1.02] tracking-[-0.03em] text-fg md:text-[42px]">Import machine data</h1>
         <p className="mt-2 text-[14.5px] leading-relaxed text-fg-dim">
           Bring vibration, current, temperature or speed logs from a data logger, PLC export or spreadsheet. Nothing is accepted silently: timestamps, sampling rate, gaps, duplicates, units and clipping are checked before analysis. Files stay in this browser.
         </p>

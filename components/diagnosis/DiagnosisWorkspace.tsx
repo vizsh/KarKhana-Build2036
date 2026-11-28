@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import clsx from "clsx";
 import { ArrowRight, Crosshair } from "@phosphor-icons/react";
 import { useAnalysis, useDecision, useMachineTag } from "@/lib/useAnalysis";
@@ -15,6 +15,15 @@ import { InspectionTag } from "@/components/world/Tag";
 import { ProvenanceMark } from "@/components/world/Marks";
 import { Plate } from "@/components/world/Plate";
 import { AgentTimeline } from "./AgentTimeline";
+import { PrognosisBand } from "./PrognosisBand";
+import { Walkthrough } from "./Walkthrough";
+import dynamic from "next/dynamic";
+
+const Waterfall3D = dynamic(() => import("@/components/charts/Waterfall3D").then((m) => m.Waterfall3D), {
+  ssr: false,
+  loading: () => <div className="grid h-[360px] place-items-center rounded-[14px] border border-white/[0.07] font-mono text-[11px] uppercase tracking-[0.1em] text-fg-faint">Computing 30 days of spectra</div>,
+});
+import { plannedWindow } from "@/lib/approval";
 
 function zText(z: number) {
   if (!Number.isFinite(z)) return "n/a";
@@ -34,6 +43,7 @@ function Rivets({ n }: { n: number }) {
 
 export function DiagnosisWorkspace() {
   const router = useRouter();
+  const [walk, setWalk] = useState(false);
   const { analysis, params } = useAnalysis();
   const decision = useDecision();
   const tag = useMachineTag("cnc-04", analysis.tag);
@@ -42,6 +52,12 @@ export function DiagnosisWorkspace() {
   const chosen = useKarkhana((s) => s.chosenSupplier);
   const approved = workOrders.some((w) => w.machineId === "cnc-04" && (w.status === "approved" || w.status === "in-progress" || w.status === "completed"));
   const top = analysis.hypotheses[0];
+
+  const leadDays = useMemo(() => {
+    const ps = PARTS.filter((p) => p.fits.includes(top.componentId));
+    return Math.max(0, ...ps.map((p) => (QUOTES[p.id]?.find((x) => x.supplierId === chosen[p.id]) ?? QUOTES[p.id]?.[0])?.leadDays ?? 0));
+  }, [top.componentId, chosen]);
+  const slot = plannedWindow(leadDays);
 
   const steps = useMemo(() => {
     const part = PARTS.find((p) => p.fits.includes(top.componentId));
@@ -88,7 +104,7 @@ export function DiagnosisWorkspace() {
           <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
             <InspectionTag state={tag.tag} machine="CNC-04" note={tag.note || (top.strength >= 0.4 ? top.nextCheck : "Running within monitored conditions.")} size="lg" className="mt-8 shrink-0" />
             <div className="min-w-0">
-              <h1 className="font-display text-[34px] font-semibold leading-[1.02] text-fg md:text-[42px]">
+              <h1 className="font-headline text-[34px] font-semibold leading-[1.02] tracking-[-0.03em] text-fg md:text-[42px]">
                 {top.strength < 0.4 ? "No fault hypothesis passes the evidence threshold." : top.fault}
               </h1>
               <p className="mt-3 max-w-[62ch] text-[15px] leading-relaxed text-fg-dim">
@@ -98,6 +114,9 @@ export function DiagnosisWorkspace() {
               </p>
               {top.strength >= 0.4 && (
                 <div className="mt-5 flex flex-wrap gap-3">
+                  <button type="button" onClick={() => setWalk(true)} className="inline-flex h-10 items-center gap-2 rounded-full bg-paper px-5 text-[14px] font-semibold text-ink transition-transform hover:scale-[1.02]">
+                    Walk me through it <ArrowRight size={15} weight="bold" />
+                  </button>
                   <Link href="/maintenance" className="mat-aluminium engraved inline-flex h-10 items-center gap-2 rounded-[2px] px-4 font-display text-[14px] font-semibold uppercase tracking-[0.08em]">
                     Plan the repair <ArrowRight size={16} weight="bold" />
                   </Link>
@@ -108,6 +127,13 @@ export function DiagnosisWorkspace() {
               )}
             </div>
           </div>
+
+          <PrognosisBand params={params} slot={top.strength >= 0.4 ? slot : undefined} />
+
+          <section aria-labelledby="wf-h" className="flex flex-col gap-3">
+            <h2 id="wf-h" className="font-headline text-[22px] font-semibold tracking-[-0.02em] text-fg">How the fault grew, day by day</h2>
+            <Waterfall3D params={params} />
+          </section>
 
           {analysis.hypotheses
             .filter((h) => h.id !== "h-sensor" || h.strength >= 0.3)
@@ -131,6 +157,7 @@ export function DiagnosisWorkspace() {
           </div>
         </aside>
       </div>
+      <Walkthrough open={walk} onClose={() => setWalk(false)} analysis={analysis} decision={decision} params={params} slot={slot} />
     </div>
   );
 }

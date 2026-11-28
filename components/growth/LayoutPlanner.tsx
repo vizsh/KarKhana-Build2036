@@ -91,7 +91,7 @@ export function LayoutPlanner() {
       <div className="min-w-0">
         <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="font-display text-[30px] font-semibold leading-none text-fg md:text-[36px]">Floor layout planner</h1>
+            <h1 className="font-headline text-[30px] font-semibold leading-[1.02] tracking-[-0.03em] text-fg md:text-[36px]">Floor layout planner</h1>
             <p className="mt-1.5 max-w-[66ch] text-[13.5px] text-fg-dim">Drag machines on the plan. Shaded margins are working zones. Rules check clearances, walls and utilities; this is exploratory, not certified layout engineering.</p>
           </div>
           <ProvenanceMark kind="simulated" />
@@ -114,7 +114,7 @@ export function LayoutPlanner() {
           >
             <rect x={20} y={20} width={W * S} height={D * S} fill="#202425" stroke="#5a5f5f" strokeWidth={3} />
             {Array.from({ length: Math.floor(W / 4) + 1 }).map((_, i) => (
-              <text key={i} x={20 + i * 4 * S} y={14} fill="#7c7c75" fontSize="10" fontFamily="var(--font-martian)">
+              <text key={i} x={20 + i * 4 * S} y={14} fill="#7c7c75" fontSize="10" fontFamily="var(--font-geist-mono)">
                 {i * 4} m
               </text>
             ))}

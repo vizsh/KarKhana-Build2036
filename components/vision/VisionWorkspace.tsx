@@ -87,7 +87,7 @@ export function VisionWorkspace() {
   return (
     <div className="mx-auto w-full max-w-[1400px] px-4 py-6 md:px-8">
       <header className="max-w-[80ch]">
-        <h1 className="font-display text-[34px] font-semibold leading-none text-fg md:text-[42px]">Visual inspection</h1>
+        <h1 className="font-headline text-[34px] font-semibold leading-[1.02] tracking-[-0.03em] text-fg md:text-[42px]">Visual inspection</h1>
         <p className="mt-2 text-[14.5px] leading-relaxed text-fg-dim">
           A screening step at the end of the line. This prototype uses classical image comparison computed in your browser, not a trained defect model; it shows where a part differs, and a person decides.
         </p>

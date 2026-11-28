@@ -42,7 +42,7 @@ export function TrendChart({
           .map((d) => (
             <g key={d}>
               <line x1={X(d)} x2={X(d)} y1={10} y2={10 + ph} stroke="rgba(229,225,212,0.07)" />
-              <text x={X(d) + 3} y={H - 6} fill="#7c7c75" fontSize="10" fontFamily="var(--font-martian)">
+              <text x={X(d) + 3} y={H - 6} fill="#7c7c75" fontSize="10" fontFamily="var(--font-geist-mono)">
                 day {d}
               </text>
             </g>
@@ -59,7 +59,7 @@ export function TrendChart({
         {events.map((e) => (
           <g key={e.label}>
             <line x1={X(e.day)} x2={X(e.day)} y1={10} y2={10 + ph} stroke="#db8d69" strokeDasharray="3 3" />
-            <text x={X(e.day) - 3} y={22} textAnchor="end" fill="#db8d69" fontSize="10" fontFamily="var(--font-martian)">
+            <text x={X(e.day) - 3} y={22} textAnchor="end" fill="#db8d69" fontSize="10" fontFamily="var(--font-geist-mono)">
               {e.label}
             </text>
           </g>
@@ -72,13 +72,13 @@ export function TrendChart({
               stroke={s.color}
               strokeWidth={1.4}
             />
-            <text x={i === 0 ? 2 : W - 2} y={14} textAnchor={i === 0 ? "start" : "end"} fill={s.color} fontSize="10" fontFamily="var(--font-martian)">
+            <text x={i === 0 ? 2 : W - 2} y={14} textAnchor={i === 0 ? "start" : "end"} fill={s.color} fontSize="10" fontFamily="var(--font-geist-mono)">
               {s.label} ({s.unit})
             </text>
             {[0.25, 0.5, 0.75, 1].map((f) => {
               const v = scales[i].lo + (scales[i].hi - scales[i].lo) * f;
               return (
-                <text key={f} x={i === 0 ? 2 : W - 2} y={scales[i].Y(v) + 12} textAnchor={i === 0 ? "start" : "end"} fill="#7c7c75" fontSize="9.5" fontFamily="var(--font-martian)">
+                <text key={f} x={i === 0 ? 2 : W - 2} y={scales[i].Y(v) + 12} textAnchor={i === 0 ? "start" : "end"} fill="#7c7c75" fontSize="9.5" fontFamily="var(--font-geist-mono)">
                   {v < 1 ? v.toFixed(2) : v.toFixed(0)}
                 </text>
               );

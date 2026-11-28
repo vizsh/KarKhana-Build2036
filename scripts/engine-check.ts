@@ -3,6 +3,11 @@ import assert from "node:assert/strict";
 import { amplitudeNear, amplitudeSpectrum, bearingFrequencies, timeFeatures } from "../lib/engine/dsp";
 import { analyze } from "../lib/engine/analyze";
 import { DEGRADED, NORMAL, simulateAxis, simulateSpindle } from "../lib/engine/sim";
+import { wearTrend } from "../lib/engine/trend";
+import { alarmLevel, timeToAlarm } from "../lib/engine/prognosis";
+import { resampleUniform } from "../lib/phone";
+import { simulateLine, speedupGains, DEFAULT_LINE } from "../lib/engine/flow";
+import { TWINS } from "../lib/twins/registry";
 
 // 1. FFT: a 120 Hz sine of amplitude 0.5 sampled at 12.8 kHz
 const fs = 12800;
@@ -40,3 +45,59 @@ for (const [name, p] of [["normal", NORMAL], ["degraded", DEGRADED]] as const) {
   else assert.notEqual(a.tag, "ok");
 }
 console.log("\nall checks passed");
+
+// 5. Experimental time-to-alarm: no trend when healthy, an ordered band when degraded
+{
+  const none = timeToAlarm(wearTrend(NORMAL), alarmLevel(NORMAL));
+  assert.equal(none.kind, "none");
+  const deg = timeToAlarm(wearTrend(DEGRADED), alarmLevel(DEGRADED));
+  assert.equal(deg.kind, "trend");
+  if (deg.kind === "trend") {
+    assert.ok(deg.lo <= deg.daysLeft && deg.daysLeft <= deg.hi, "band contains the central estimate");
+    assert.ok(deg.hi > deg.lo, "band has width");
+    console.log(`time to alarm (degraded): ${deg.lo.toFixed(1)} to ${deg.hi.toFixed(1)} days, R2 ${deg.r2.toFixed(2)}`);
+  }
+}
+
+// 6. Phone resampling: jittered 60 Hz samples come back at about 60 Hz
+{
+  let t = 0;
+  const raw = Array.from({ length: 600 }, (_, i) => {
+    t += 1000 / 60 + 3 * Math.sin(i);
+    return { t, x: Math.sin((2 * Math.PI * 5 * t) / 1000), y: 0, z: 0 };
+  });
+  const r = resampleUniform(raw);
+  assert.ok(Math.abs(r.fs - 60) < 1, `fs ${r.fs}`);
+  console.log(`phone resample ok: ${r.fs.toFixed(1)} Hz, jitter ${r.jitterMs.toFixed(1)} ms`);
+}
+
+console.log("prognosis and phone checks passed");
+
+// 7. Line model: the mill is the constraint, and an outage there costs output
+{
+
+  const base = simulateLine({ stations: DEFAULT_LINE, hours: 96, seed: 3 });
+  const hit = simulateLine({ stations: DEFAULT_LINE, hours: 96, seed: 3, outage: { stationId: "mill", atH: 10, forH: 30 } });
+  const g = speedupGains({ stations: DEFAULT_LINE, hours: 96, seed: 3 });
+  const bn = g.reduce((a, b) => (b.extraPerH > a.extraPerH ? b : a));
+  assert.equal(bn.id, "mill");
+  assert.ok(hit.out < base.out, "outage loses parts");
+  assert.ok(base.throughputPerH > 14 && base.throughputPerH < 20, `throughput ${base.throughputPerH}`);
+  console.log(`line ok: ${base.throughputPerH.toFixed(1)}/h, bottleneck ${bn.id} (+${bn.extraPerH.toFixed(2)}/h), outage loses ${base.out - hit.out}`);
+}
+
+// 8. Twin scenarios: every scenario starts normal, ends repaired, and its fault is worse than its baseline
+{
+
+  for (const t of TWINS)
+    for (const s of t.scenarios) {
+      const a = s.frame(0.02);
+      const f = s.frame((s.stages.find((m) => m.stage === "fault")!.at + s.stages.find((m) => m.stage === "recovery")!.at) / 2);
+      const z = s.frame(0.97);
+      assert.equal(a.stage, "normal", `${s.id} starts normal`);
+      assert.equal(z.stage, "recovery", `${s.id} ends repaired`);
+      const sev = f.faults.reduce((m, x) => Math.max(m, x.severity), 0);
+      assert.ok(sev > 0.3, `${t.id}/${s.id} fault severity ${sev}`);
+    }
+  console.log(`twins ok: ${TWINS.length} machines, ${TWINS.reduce((n, t) => n + t.scenarios.length, 0)} scenarios`);
+}

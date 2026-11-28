@@ -151,7 +151,7 @@ export function InspectWorkspace() {
 
         <div className="absolute left-4 top-4 flex flex-col gap-3 md:left-6 md:top-5">
           <div className="flex items-end gap-3">
-            <h1 className="font-display text-[34px] font-bold leading-none tracking-[0.05em] text-fg md:text-[40px]">CNC-04</h1>
+            <h1 className="font-headline text-[34px] font-semibold leading-[1.02] tracking-[-0.03em] text-fg md:text-[40px]">CNC-04</h1>
             <span className="pb-1 text-[13px] text-fg-dim">VMC 850 class, 2014</span>
           </div>
           <Keys label="Inspection mode" value={mode} onChange={setMode} options={MODES} size="sm" className="flex-wrap" />

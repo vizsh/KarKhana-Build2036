@@ -275,7 +275,7 @@ export function SolarPlanner() {
           />
         )}
         <div className="pointer-events-none absolute left-4 top-4 max-w-[30rem] rounded-[2px] bg-graphite/92 px-4 py-3 shadow-[0_8px_24px_-12px_rgb(0_0_0/0.6)]">
-          <h1 className="font-display text-[28px] font-semibold leading-none text-fg md:text-[32px]">
+          <h1 className="font-headline text-[28px] font-semibold leading-[1.02] tracking-[-0.03em] text-fg md:text-[32px]">
             {roofLL ? `${layout?.panels.length ?? 0} panels, ${layout?.kWp.toFixed(1) ?? 0} kWp` : "Select a factory roof"}
           </h1>
           <p className="mt-1.5 text-[13px] text-fg-dim">
@@ -480,7 +480,7 @@ function MonthBars({ monthly }: { monthly: { month: number; E_m: number }[] }) {
         return (
           <g key={m.month}>
             <rect x={i * 30 + 4} y={70 - h} width={22} height={h} fill="#b99b70" />
-            <text x={i * 30 + 15} y={84} textAnchor="middle" fill="#7c7c75" fontSize="9" fontFamily="var(--font-martian)">
+            <text x={i * 30 + 15} y={84} textAnchor="middle" fill="#7c7c75" fontSize="9" fontFamily="var(--font-geist-mono)">
               {MONTHS[i][0]}
             </text>
           </g>
@@ -507,11 +507,11 @@ function DailyCurve({ pts, now, month, ed }: { pts: { m: number; kw: number }[];
         <path d={d} fill="none" stroke="#b99b70" strokeWidth={1.4} />
         <line x1={X(now)} x2={X(now)} y1={6} y2={80} stroke="#e5e1d4" />
         {[6, 9, 12, 15, 18].map((h) => (
-          <text key={h} x={X(h * 60)} y={92} textAnchor="middle" fill="#7c7c75" fontSize="9" fontFamily="var(--font-martian)">
+          <text key={h} x={X(h * 60)} y={92} textAnchor="middle" fill="#7c7c75" fontSize="9" fontFamily="var(--font-geist-mono)">
             {h}:00
           </text>
         ))}
-        <text x={4} y={14} fill="#7c7c75" fontSize="9" fontFamily="var(--font-martian)">
+        <text x={4} y={14} fill="#7c7c75" fontSize="9" fontFamily="var(--font-geist-mono)">
           {max.toFixed(0)} kW
         </text>
       </svg>
@@ -536,7 +536,7 @@ function CashFlow({ rows, equity }: { rows: { year: number; cumulative: number }
           <rect key={i} x={X(i) - 4} y={Math.min(Y(v), Y(0))} width={7} height={Math.max(1, Math.abs(Y(v) - Y(0)))} className={clsx()} fill={v >= 0 ? "#9aae90" : "#c46b5a"} />
         ))}
         {[0, 5, 10, 15, 20, 25].map((y) => (
-          <text key={y} x={X(y)} y={H - 4} textAnchor="middle" fill="#7c7c75" fontSize="9" fontFamily="var(--font-martian)">
+          <text key={y} x={X(y)} y={H - 4} textAnchor="middle" fill="#7c7c75" fontSize="9" fontFamily="var(--font-geist-mono)">
             {y}
           </text>
         ))}
