@@ -31,12 +31,16 @@ import {
   Leaf,
   Seal,
   FilmStrip,
+  ChatCircleText,
+  ShieldCheck,
 } from "@phosphor-icons/react";
 import { openPalette } from "./CommandPalette";
 import { startDemo } from "@/lib/demo/script";
 import { useKarkhana } from "@/lib/store";
 import { useFeed } from "@/lib/agents/feed";
 import { SyncBadge } from "./SyncBadge";
+import { RoleChip } from "./RoleGate";
+import { openAsk } from "@/components/assistant/AskPanel";
 
 type Item = { href: string; label: string; desc: string; icon: typeof Cube; match?: string };
 const GROUPS: { label: string; items: Item[] }[] = [
@@ -58,6 +62,7 @@ const GROUPS: { label: string; items: Item[] }[] = [
       { href: "/signals", label: "Signal workbench", desc: "FFT, envelope, CWRU, phone", icon: Waveform },
       { href: "/diagnosis", label: "Diagnosis", desc: "Evidence, hypotheses, walkthrough", icon: Stethoscope },
       { href: "/inspect", label: "Inspection bench", desc: "CNC-04 parts and ball-screw lab", icon: Crosshair },
+      { href: "/validation", label: "Validation", desc: "How accurate the engine is, with the tests", icon: ShieldCheck },
     ],
   },
   {
@@ -172,6 +177,10 @@ export function TopRail() {
 
       <div className="ml-auto flex shrink-0 items-center gap-1.5">
         <SyncBadge tone="dark" className="hidden xl:inline-flex" />
+        <button type="button" onClick={openAsk} className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] text-fg-dim hover:bg-white/[0.06] hover:text-fg" aria-label="Ask your plant">
+          <ChatCircleText size={16} /> <span className="hidden lg:inline">Ask</span>
+        </button>
+        <RoleChip />
         <div role="group" aria-label="Demo condition" className="hidden items-center rounded-full border border-white/10 p-0.5 sm:flex">
           {(["normal", "degraded"] as const).map((s) => (
             <button

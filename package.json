@@ -13,6 +13,7 @@
     "data:sample": "tsx scripts/make-sample.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@neondatabase/serverless": "^1.2.2",
     "@phosphor-icons/react": "^2.1.10",
     "@radix-ui/react-slider": "^1.6.1",

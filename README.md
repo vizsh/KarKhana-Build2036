@@ -228,7 +228,10 @@ The same clamp that catches a failing bearing also measures productivity, energy
 | Real datasets | CWRU healthy and outer-race recordings analysed by the same pipeline | |
 | Twins | Bearing and ball-screw channels come from the engine | Lathe, compressor and PV channels are model-based with stated physics |
 | Decisions | Explicit formulas and sensitivity | All rupee inputs are hypothetical until the owner enters their own |
-| Agents | Every number comes from the engine or a twin | Scripted; no language model |
+| Agents | Every number comes from the engine or a twin | The activity-feed agents are scripted |
+| Ask your plant | Answers only from engine facts, each claim cited; Claude Opus 5.5 when `ANTHROPIC_API_KEY` is set | Without a key, an offline matcher quotes the same facts |
+| Roles and approvals | Signed HttpOnly session; the server refuses approvals from anyone but the owner | Demo PINs are public on the hosted prototype |
+| WhatsApp alerts | WhatsApp Business Cloud API send and signed webhook; the owner's tap updates the work order | Without credentials, a preview and a wa.me link |
 | Prognosis | Least-squares trend fits with 90% slope ranges | Labelled experimental; not a validated remaining-useful-life model |
 | Phone sensor and telemetry API | Real samples, server-side DSP | Uncontrolled mounting; phone sample rates cannot reach bearing frequencies |
 | Solar | OSM footprints, NOAA sun position, shadow geometry, PVGIS 5.3 | Module spec, missing building heights, cost and tariff are editable demo values |
@@ -290,12 +293,24 @@ npm run build && npm test  # production build and 27 Playwright smoke tests
 
 Maps, geocoding, buildings and PVGIS use public services that need no key.
 
+## Trust, roles, alerts and real hardware
+
+- **`/validation`**: the engine's measured accuracy in the app: 99.4% on 180 unseen simulated runs (97.8% with feed varied, 86.7% in a stricter drift test), 14 of 14 real CWRU windows separated, OEE classifier agreement, and a button that runs 30 fresh tests in your browser. Regenerate with `npx tsx scripts/eval-accuracy.ts`.
+- **Roles (`/signin`)**: owner, supervisor and mistri. Only the owner can approve, defer or reject, and the server enforces it. Demo PINs on the hosted prototype: owner 2036, supervisor 1111, mistri 2222.
+- **WhatsApp alerts**: from the repair screen, the supervisor sends the decision to the owner with Approve / Defer / Reject buttons; the owner's tap updates every screen. Configure the WhatsApp Business Cloud API in `.env` (see `.env.example`).
+- **Ask your plant**: a side panel (top bar, "Ask") that answers in English or Hindi, by text or voice, only from the engine's facts, citing each one. Uses Claude Opus 5.5 with server-side refusal fallback when `ANTHROPIC_API_KEY` is set.
+- **Real hardware**: ESP32 firmware in `firmware/esp32-karkhana/`, wiring, calibration and a proof-clip shot list in [docs/hardware](docs/hardware/README.md), and `scripts/device-sim.ts` to stream real CWRU bearing windows into `/live` without hardware.
+
 ## Backend and APIs
 
 | Route | What it does |
 |---|---|
 | `GET /api/sync?since=N` | Work orders, timeline events and control markers changed after version N |
-| `POST /api/sync` | `{ ops: [...] }`: upsert work orders and events, or reset (Zod-validated) |
+| `POST /api/sync` | `{ ops: [...] }`: upsert work orders and events, or reset (Zod-validated). Approve, defer and reject require an owner session. |
+| `GET/POST/DELETE /api/session` | Role sign-in (owner, supervisor, mistri) with a PIN; sets a signed HttpOnly cookie |
+| `POST /api/ask` | "Ask your plant": a question plus the engine's facts; returns a cited answer (Claude Opus 5.5, or offline) |
+| `POST /api/whatsapp/notify` | Sends the repair decision to the owner on WhatsApp with Approve / Defer / Reject buttons |
+| `GET/POST /api/whatsapp/webhook` | Meta verification and the owner's button tap (signature and sender checked) |
 | `POST /api/telemetry` | One device packet (up to 65,536 samples). The server runs the product's DSP and stores the channel's latest summary. |
 | `GET /api/telemetry` | Latest summary per machine and channel |
 | `GET /api/health` | Liveness, storage mode and version |

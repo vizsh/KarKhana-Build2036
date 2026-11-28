@@ -14,7 +14,7 @@ export type Step =
   | { t: "scrollBy"; vh: number; ms: number }
   | { t: "range"; label: string; value: number }
   | { t: "caption"; title: string; body: string; hi?: { title: string; body: string } }
-  | { t: "call"; fn: "degraded" };
+  | { t: "call"; fn: "degraded" | "owner" };
 
 export type Chapter = {
   id: string;
@@ -139,6 +139,7 @@ export const FILM: Chapter[] = [
     caption: { title: "Approval on a phone, in Hindi or English", body: "The owner tears the stub. The approval reaches the desk on every device. Nothing is ever ordered without it." },
     narration: "The owner approves on a phone. Nothing is ever ordered without that.",
     steps: [
+      { t: "call", fn: "owner" },
       { t: "go", path: "/owner" },
       { t: "wait", ms: 2500 },
       { t: "click", name: "हिं" },

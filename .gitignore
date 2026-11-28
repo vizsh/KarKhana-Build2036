@@ -48,3 +48,25 @@ scripts/.raw/
 # local editor/preview config
 /.claude/
 shots/out/
+
+# generated media (large; regenerate from docs/film-pitch and docs/deck scripts)
+docs/film-pitch/*.mp4
+docs/film-pitch/*.wav
+docs/film-pitch/clips/
+docs/film-pitch/pitch.html
+docs/film-pitch/final.log
+docs/film-pitch/stills.txt
+docs/deck/*.pptx
+!docs/deck/template.pptx
+docs/deck/*.mp4
+docs/deck/~$*
+docs/report/build/*.pdf
+docs/report/build/*.html
+docs/report/build/png/
+docs/report/build/toc.json
+docs/report/build/sections.json
+
+# personal contact details and team photos: kept local, not published
+docs/report/
+docs/deck/photos/
+docs/deck/build-deck.py

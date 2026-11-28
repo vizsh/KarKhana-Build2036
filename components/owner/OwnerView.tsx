@@ -1,5 +1,7 @@
 "use client";
 
+
+import { OwnerGate } from "@/components/shell/RoleGate";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import clsx from "clsx";
@@ -44,7 +46,7 @@ const fmtTime = (t: number) => new Date(t).toLocaleString("en-IN", { day: "numer
 export function OwnerView() {
   const [lang, setLang] = useState<Lang>("en");
   const t = (k: keyof typeof T) => T[k][lang];
-  const { analysis, result, top, active, last, actionable, draft, approve, reject, defer, torn, slot } = usePlan(true);
+  const { analysis, result, top, active, last, actionable, canApprove, draft, approve, reject, defer, torn, slot } = usePlan(true);
   const params = useKarkhana((s) => s.sim);
   const prog = useMemo(() => timeToAlarm(wearTrend(params), alarmLevel(params)), [params]);
   const timeline = useKarkhana((s) => s.timeline);
@@ -91,7 +93,7 @@ export function OwnerView() {
                 machine="CNC-04"
                 lines={[top.fault.replace("Possible ", ""), componentLabel(top.componentId), draft.window]}
                 torn={torn}
-                canTear={pending}
+                canTear={pending && canApprove}
                 onTear={() => approve("phone")}
                 woId={draft.id}
               />
@@ -136,15 +138,16 @@ export function OwnerView() {
               </p>
             )}
 
+            {pending && <OwnerGate lang={lang} />}
             {pending && (
               <div className="grid grid-cols-3 gap-2">
-                <KeyButton onClick={() => approve("phone")} className="col-span-3 h-12 text-[16px]">
+                <KeyButton onClick={() => approve("phone")} disabled={!canApprove} className="col-span-3 h-12 text-[16px]">
                   {t("approve")} · {inr(result.planned.total)}
                 </KeyButton>
-                <KeyButton tone="graphite" onClick={defer} className="col-span-2">
+                <KeyButton tone="graphite" onClick={defer} disabled={!canApprove} className="col-span-2">
                   {t("defer")}
                 </KeyButton>
-                <KeyButton tone="graphite" onClick={reject}>
+                <KeyButton tone="graphite" onClick={reject} disabled={!canApprove}>
                   {t("reject")}
                 </KeyButton>
               </div>

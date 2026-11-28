@@ -1,0 +1,602 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Karkhana AI · pitch film</title>
+<style>
+__FONTS__
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#000;overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;background:#0a0d0e;transform-origin:0 0;font-family:Geist,sans-serif;color:#f4f1e8}
+.layer{position:absolute;inset:0;will-change:opacity,transform}
+.abs{position:absolute;white-space:nowrap}
+.mono{font-family:'Geist Mono',monospace}
+.disp{font-family:'Barlow Condensed',sans-serif;font-weight:700}
+.win{position:absolute;border-radius:18px;overflow:hidden;background:#0e1112;border:1px solid rgba(255,255,255,.13);box-shadow:0 40px 120px rgba(0,0,0,.6)}
+.win .bar{height:40px;background:#15191b;border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:9px;padding:0 18px}
+.win .bar i{width:11px;height:11px;border-radius:50%;background:#3a4245;display:block}
+.win .bar span{margin-left:18px;font-family:'Geist Mono',monospace;font-size:15px;color:#8d9592}
+.win .shot{position:absolute;left:0;top:40px;right:0;bottom:0;overflow:hidden}
+.win .shot img{position:absolute;left:0;top:0;width:100%;height:auto;transform-origin:0 0}
+.tag{position:absolute;width:300px;padding:26px 24px 0;background:#e07a2e;color:#fff;clip-path:polygon(0 0,80% 0,100% 13%,100% 100%,0 100%);transform-origin:50% 0}
+.tag .hole{position:absolute;right:30px;top:22px;width:20px;height:20px;border-radius:50%;background:#0a0d0e}
+.tag b{display:block;font-family:'Barlow Condensed',sans-serif;font-size:46px;letter-spacing:1.5px;line-height:1}
+.tag em{display:block;font-style:normal;font-family:'Geist Mono',monospace;font-size:16px;margin:8px 0 14px;opacity:.95}
+.tag .stub{border-top:2.5px dashed rgba(255,255,255,.9);font-family:'Geist Mono',monospace;font-size:13px;letter-spacing:1.5px;padding:12px 0 14px;text-transform:uppercase;transform-origin:0 0}
+.plate{position:absolute;background:#171c1e;border:1px solid rgba(255,255,255,.09);border-top:3px solid #c9a55a;border-radius:16px;padding:30px 34px}
+.k{font-family:'Geist Mono',monospace;font-size:17px;letter-spacing:3px;text-transform:uppercase;color:#c9a55a}
+.src{position:absolute;right:70px;bottom:168px;font-family:'Geist Mono',monospace;font-size:15px;color:#6f7774;letter-spacing:.5px;white-space:nowrap}
+.hl{position:relative;display:inline-block}
+.hl::before{content:"";position:absolute;left:-6px;right:-6px;top:8%;bottom:4%;background:rgba(201,165,90,.28);border-radius:6px;transform-origin:0 50%;transform:scaleX(var(--s,0));z-index:-1}
+#cap{position:absolute;left:0;right:0;bottom:56px;display:flex;justify-content:center;pointer-events:none}
+#cap .box{max-width:1520px;text-align:center;font-size:37px;line-height:1.32;font-weight:500;letter-spacing:-.2px;padding:14px 34px;text-shadow:0 2px 14px rgba(0,0,0,.85)}
+#cap .w{transition:none}
+#hud{position:absolute;inset:0;pointer-events:none}
+#controls{position:fixed;left:0;right:0;bottom:0;height:52px;background:#111;display:flex;gap:12px;align-items:center;padding:0 16px;color:#ddd;font:14px monospace;z-index:9}
+#controls input{flex:1}
+</style></head>
+<body>
+<div id="stage"></div>
+<div id="controls"><button id="pp">play</button><input id="scrub" type="range" min="0" max="1000" value="0"><span id="tc">0.0</span></div>
+<script>
+/* ============================================================================================
+   KARKHANA AI · pitch film. Beat sheet (seconds come from the narration timeline):
+   0      open: hairline, clock 11:40                                   | low drone, tick
+   s1-s2  the shop: floor fly-in footage, CNC-04 ring                   | pad (A minor)
+   s3     the bearing rings at 795 Hz: live waveform                    | soft pulses
+   s4     SEIZED: red hit, receipt stacks to ₹1,53,900                  | impact boom, ticks
+   s5-s6  the scale: 35.4% / 48.58% counters, 88-of-100 dot grid        | pad
+   s7-s8  why now: 2026 → 2036 divergence, NOW                          | swell
+   s9     brand: KARKHANA AI on brass silk                              | lift, chime
+   s10    three sensors snap onto a machine                             | clicks
+   s11    plant floor, CNC-04 tag drops                                 | arps begin, kick
+   s12    x-ray twin, bearing glow                                      | whoosh
+   s13    ₹24,000 vs ₹1,53,900 bars                                     | ticks
+   s14    owner phone, Hindi approve, stub tears                        | click, tear
+   s15    signal chain: raw → envelope → spectrum, agents                | whoosh
+   s16    99.4%, confusion matrix, CWRU separation                      | ticks
+   s17    adoption plates: ₹25,000 · 1 hour · 1 week                    | clicks
+   s18    OEE + demand guard 92 → 82 kVA                                | whoosh
+   s19    value per machine, 4-month payback                            | ticks
+   s20    national counters                                             | swell
+   s21-22 close: tagline, end card                                     | resolve, chime
+   ============================================================================================ */
+const TL = __TIMELINE__;
+const IMG = __IMAGES__;
+const NARR = "__AUDIO__";
+const W = 1920, H = 1080;
+window.VIDEO = undefined;
+
+// ---------------------------------------------------------------- helpers
+function spring(t, w = 14, z = 0.82) { if (t <= 0) return 0; if (z >= 1) return 1 - Math.exp(-w * t) * (1 + w * t); const wd = w * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + (z * w / wd) * Math.sin(wd * t)); }
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = x => (x = clamp(x), x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const eout = x => (x = clamp(x), 1 - Math.pow(1 - x, 3));
+const lerp = (a, b, k) => a + (b - a) * k;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const kf = keys => t => { if (t <= keys[0][0]) return keys[0][1]; for (let i = 1; i < keys.length; i++) { const [a, va] = keys[i - 1], [b, vb, e = ease] = keys[i]; if (t <= b) return lerp(va, vb, e((t - a) / (b - a))); } return keys[keys.length - 1][1]; };
+const rng = s => () => (s = (s + 0x6D2B79F5) | 0, s = Math.imul(s ^ (s >>> 15), 1 | s), s ^= s + Math.imul(s ^ (s >>> 7), 61 | s), ((s ^ (s >>> 14)) >>> 0) / 4294967296);
+const inr = v => "₹" + Math.round(v).toLocaleString("en-IN");
+const L = Object.fromEntries(TL.lines.map(l => [l.id, l]));
+const S = id => L[id].start, E = id => L[id].end;
+const DUR = TL.duration;
+const C = { ink: "#0a0d0e", graph: "#171c1e", brass: "#c9a55a", brassL: "#e0c27e", paper: "#f4f1e8", red: "#e0573b", amber: "#e3a03a", green: "#5fbf86", teal: "#5aa6b5", mute: "#7d8582" };
+
+const stage = document.getElementById("stage");
+function el(tag, cls, parent, html, css) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; if (css) e.style.cssText = css; (parent || stage).appendChild(e); return e; }
+const set = (e, o) => { for (const k in o) e.style[k] = o[k]; };
+function canvas(parent, w = W, h = H, css = "") { const c = el("canvas", "abs", parent, null, `left:0;top:0;width:${w}px;height:${h}px;` + css); c.width = w; c.height = h; return c; }
+
+// ---------------------------------------------------------------- background (drawn once) and grain
+const bg = canvas(stage);
+{ const g = bg.getContext("2d"); g.fillStyle = "#0a0d0e"; g.fillRect(0, 0, W, H);
+  g.strokeStyle = "rgba(255,255,255,0.035)"; g.lineWidth = 1;
+  for (let x = 0; x <= W; x += 64) { g.beginPath(); g.moveTo(x + .5, 0); g.lineTo(x + .5, H); g.stroke(); }
+  for (let y = 0; y <= H; y += 64) { g.beginPath(); g.moveTo(0, y + .5); g.lineTo(W, y + .5); g.stroke(); }
+  const r = g.createRadialGradient(W * .5, H * .45, 200, W * .5, H * .5, 1150); r.addColorStop(0, "rgba(0,0,0,0)"); r.addColorStop(1, "rgba(0,0,0,0.75)"); g.fillStyle = r; g.fillRect(0, 0, W, H); }
+const glowC = (() => { const c = document.createElement("canvas"); c.width = 900; c.height = 900; const g = c.getContext("2d"); const r = g.createRadialGradient(450, 450, 0, 450, 450, 450); r.addColorStop(0, "rgba(201,165,90,0.30)"); r.addColorStop(1, "rgba(201,165,90,0)"); g.fillStyle = r; g.fillRect(0, 0, 900, 900); return c; })();
+const glow = el("img", "abs", stage, null, "left:0;top:0;width:1300px;height:1300px;opacity:0;"); glow.src = glowC.toDataURL();
+
+// ---------------------------------------------------------------- scenes
+const scenes = [];
+function scene(id, a, b, build, update, chapter) { const root = el("div", "layer", stage); const cam = el("div", "layer", root); const ctx = build(cam, root) || {}; scenes.push({ id, a, b, root, cam, ctx, update, chapter }); }
+const B = {
+  story: [0, S("s5") - 0.5], scale: [S("s5") - 0.5, S("s7") - 0.5], urgency: [S("s7") - 0.5, S("s9") - 0.35], brand: [S("s9") - 0.35, S("s10") - 0.3],
+  sensors: [S("s10") - 0.3, S("s11") - 0.3], floor: [S("s11") - 0.3, S("s12") - 0.3], twin: [S("s12") - 0.3, S("s13") - 0.3], decision: [S("s13") - 0.3, S("s14") - 0.3],
+  owner: [S("s14") - 0.3, S("s15") - 0.3], tech: [S("s15") - 0.3, S("s16") - 0.3], proof: [S("s16") - 0.3, S("s17") - 0.3], adopt: [S("s17") - 0.3, S("s18") - 0.3],
+  impact: [S("s18") - 0.3, S("s19") - 0.3], value: [S("s19") - 0.3, S("s20") - 0.3], nation: [S("s20") - 0.3, S("s21") - 0.3], close: [S("s21") - 0.3, DUR],
+};
+function win(parent, x, y, w, h, img, url) { const d = el("div", "win", parent, `<div class="bar"><i></i><i></i><i></i><span>${url}</span></div><div class="shot"><img src="${IMG[img]}"></div>`, `left:${x}px;top:${y}px;width:${w}px;height:${h}px`); return { d, img: d.querySelector("img") }; }
+function tagEl(parent, x, y, state = "ATTENTION", sub = "CNC-04 · SPINDLE BEARING", color = "#e07a2e") { return el("div", "tag", parent, `<span class="hole"></span><b>${state}</b><em>${sub}</em><div class="stub">owner tears to approve</div>`, `left:${x}px;top:${y}px;background:${color}`); }
+
+/* ---------- 1. THE STORY ---------- */
+scene("story", ...B.story, cam => {
+  const o = {};
+  o.line = el("div", "abs", cam, null, `left:50%;top:50%;height:1px;background:${C.brass};width:0`);
+  o.clock = el("div", "abs mono", cam, "", "left:0;right:0;top:470px;text-align:center;font-size:30px;letter-spacing:8px;color:#e0c27e");
+  o.shop = win(cam, 250, 110, 1420, 790, "floor-flyin", "demo plant 01 · 11:40");
+  o.floor = win(cam, 250, 110, 1420, 790, "floor", "demo plant 01 · floor");
+  o.ring = el("div", "abs", cam, null, `width:120px;height:120px;border-radius:50%;border:3px solid ${C.red};left:0;top:0`);
+  o.wave = canvas(cam);
+  o.waveT = el("div", "abs", cam, `<div class="k">CNC-04 · front spindle bearing</div><div class="disp" style="font-size:150px;line-height:1;margin-top:10px">795<span style="font-size:60px;color:#c9a55a"> Hz</span></div><div style="font-size:30px;color:#aab1ae;margin-top:6px">impacts per second. Inaudible on the floor.</div>`, "left:150px;top:150px");
+  o.flash = el("div", "abs", cam, null, `inset:0;background:${C.red};opacity:0`);
+  o.seized = el("div", "abs disp", cam, "SEIZED", `left:0;right:0;top:120px;text-align:center;font-size:220px;letter-spacing:6px;color:${C.red}`);
+  o.rc = el("div", "plate", cam, "", "left:560px;top:380px;width:800px;padding:30px 40px");
+  o.rows = [["Machine down, 30 h × ₹2,500/h", 75000], ["Express bearing pair (1.35×)", 24300], ["Emergency labour (1.6×)", 9600], ["Spindle cartridge damage", 25000], ["Missed delivery penalty", 20000]].map(([k, v]) => { const r = el("div", null, o.rc, `<span>${k}</span><span class="mono">${inr(v)}</span>`, "display:flex;justify-content:space-between;font-size:27px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07);color:#d7dbd8"); r.v = v; return r; });
+  o.tot = el("div", null, o.rc, "", "display:flex;justify-content:space-between;align-items:baseline;margin-top:18px");
+  o.tot.innerHTML = `<span class="k" style="color:#e0573b">One bearing. One Tuesday.</span><span class="mono" style="font-size:58px;font-weight:700;color:#e0573b"></span>`;
+  o.totV = o.tot.lastChild;
+  o.src = el("div", "src", cam, "Cost model: the prototype's decision engine, default inputs");
+  return o;
+}, (t, o, cam) => {
+  // open
+  const op = seg(t, 0.2, 1.6);
+  set(o.line, { width: 900 * eout(op) + "px", left: (960 - 450 * eout(op)) + "px", opacity: 1 - seg(t, S("s1") - 0.2, S("s1") + 0.6) });
+  const clk = "TUE · 11:40"; o.clock.textContent = clk.slice(0, Math.floor(seg(t, 0.4, 1.6) * clk.length));
+  set(o.clock, { opacity: 1 - seg(t, S("s1") + 0.2, S("s1") + 1) });
+  // shop fly-in
+  const a1 = seg(t, S("s1") - 0.3, S("s1") + 0.8) * (1 - seg(t, S("s2") + 1.2, S("s2") + 2.2));
+  set(o.shop.d, { opacity: a1, transform: `scale(${lerp(0.94, 1.0, eout(seg(t, S("s1") - 0.3, S("s2") + 2)))})` });
+  set(o.shop.img, { transform: `scale(${lerp(1.0, 1.18, seg(t, S("s1"), S("s2") + 2))}) translate(${-lerp(0, 90, seg(t, S("s1"), S("s2") + 2))}px,${-lerp(30, 70, seg(t, S("s1"), S("s2") + 2))}px)` });
+  // floor wide with CNC-04 ring
+  const a2 = seg(t, S("s2") + 1.2, S("s2") + 2.2) * (1 - seg(t, S("s3") - 0.2, S("s3") + 0.6));
+  set(o.floor.d, { opacity: a2 }); set(o.floor.img, { transform: `scale(${lerp(1.05, 1.35, ease(seg(t, S("s2") + 1.2, S("s3") + 0.6)))}) translate(${-lerp(0, 230, ease(seg(t, S("s2") + 1.2, S("s3") + 0.6)))}px,${-lerp(0, 120, ease(seg(t, S("s2") + 1.2, S("s3") + 0.6)))}px)` });
+  const pr = (t * 1.1) % 1; set(o.ring, { opacity: a2 * (1 - pr) * seg(t, S("s2") + 2.4, S("s2") + 3), left: (1010 - pr * 60) + "px", top: (560 - pr * 60) + "px", width: (120 + pr * 120) + "px", height: (120 + pr * 120) + "px" });
+  // waveform
+  const a3 = seg(t, S("s3") - 0.2, S("s3") + 0.6) * (1 - seg(t, S("s4") - 0.1, S("s4") + 0.25));
+  set(o.wave, { opacity: a3 }); set(o.waveT, { opacity: a3, transform: `translateY(${20 * (1 - eout(seg(t, S("s3"), S("s3") + 1)))}px)` });
+  if (a3 > 0) { const g = o.wave.getContext("2d"); g.clearRect(0, 0, W, H); const y0 = 640, ph = t * 3.0;
+    g.lineWidth = 2.2; g.strokeStyle = "rgba(244,241,232,0.85)"; g.beginPath();
+    for (let x = 0; x <= W; x += 2) { const u = x / W + ph; const imp = Math.exp(-((u * 14) % 1) * 9) * Math.sin(u * 900); const v = 26 * Math.sin(u * 60) + 14 * Math.sin(u * 137 + 1) + 95 * imp * seg(t, S("s3") + 1, S("s3") + 3); g.lineTo(x, y0 + v); }
+    g.stroke();
+    for (let k = 0; k < 14; k++) { const u = (k / 14 - (ph % (1 / 14)) + 1) % 1; const x = u * W; g.fillStyle = `rgba(224,87,59,${0.5 * seg(t, S("s3") + 1, S("s3") + 3)})`; g.fillRect(x - 1, y0 - 180, 2, 360); }
+    g.font = "500 22px 'Geist Mono'"; g.fillStyle = "#c9a55a"; g.fillText("each red line: a ball striking the crack in the outer race", 150, 900); }
+  // seized
+  const hit = S("s4") + 0.05;
+  set(o.flash, { opacity: 0.55 * (1 - seg(t, hit, hit + 0.5)) * (t >= hit ? 1 : 0) });
+  const sz = seg(t, hit, hit + 0.35); set(o.seized, { opacity: (t >= hit ? 1 : 0) * (1 - seg(t, S("s4") + 3.2, S("s4") + 3.8)), transform: `scale(${lerp(1.25, 1, eout(sz))})`, top: lerp(120, 60, ease(seg(t, S("s4") + 2.2, S("s4") + 3.2))) + "px" });
+  const ra = seg(t, S("s4") + 1.6, S("s4") + 2.4); set(o.rc, { opacity: ra, transform: `translateY(${40 * (1 - eout(ra))}px)` });
+  let sum = 0; o.rows.forEach((r, i) => { const k = seg(t, S("s4") + 2 + i * 0.75, S("s4") + 2.5 + i * 0.75); set(r, { opacity: k }); sum += r.v * k; });
+  o.totV.textContent = inr(sum); set(o.src, { opacity: ra });
+  cam.style.transform = `scale(${lerp(1, 1.03, seg(t, S("s4"), B.story[1]))})`;
+}, "01 · The story");
+
+/* ---------- 2. THE SCALE ---------- */
+scene("scale", ...B.scale, cam => {
+  const o = {};
+  o.k = el("div", "abs k", cam, "India's long tail of manufacturing", "left:150px;top:150px");
+  o.stats = [["35.4", "%", "of India's manufacturing output comes from MSMEs"], ["48.58", "%", "of India's exports"], ["8.7", " crore", "enterprises on Udyam (June 2026)"]].map(([v, u, l], i) => {
+    const d = el("div", "abs", cam, `<div class="disp" style="font-size:150px;line-height:1;color:${i < 2 ? C.brassL : C.paper}"><span class="n">0</span><span style="font-size:64px;color:#c9a55a">${u}</span></div><div style="font-size:27px;color:#aab1ae;margin-top:8px;white-space:normal;width:470px">${l}</div>`, `left:${150 + i * 560}px;top:300px`); d.v = +v; d.dec = v.includes(".") ? v.split(".")[1].length : 0; return d; });
+  o.grid = el("div", "abs", cam, null, "left:150px;top:250px;width:620px;display:grid;grid-template-columns:repeat(10,1fr);gap:14px");
+  const r = rng(7); const order = Array.from({ length: 100 }, (_, i) => i).sort(() => r() - .5);
+  o.dots = Array.from({ length: 100 }, (_, i) => el("div", null, o.grid, null, "width:48px;height:48px;border-radius:10px;background:#20272a"));
+  o.order = order;
+  o.big = el("div", "abs", cam, `<div class="disp" style="font-size:230px;line-height:.9;color:${C.red}"><span class="n">0</span>%</div><div style="font-size:34px;line-height:1.3;white-space:normal;width:800px;margin-top:16px">of Indian industrial businesses report an <span style="color:${C.red}">unplanned outage</span> at least once a month.</div><div style="font-size:24px;color:#8d9592;margin-top:18px">Global figure: 69%. 19% still run machines to failure.</div>`, "left:900px;top:300px");
+  o.chips = el("div", "abs", cam, ["No maintenance engineer", "No PLC", "No data"].map(s => `<span class="mono" style="display:inline-block;border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:10px 20px;margin-right:12px;font-size:20px;color:#d7dbd8">${s}</span>`).join(""), "left:900px;top:760px");
+  o.src = el("div", "src", cam, "");
+  return o;
+}, (t, o, cam) => {
+  const a = B.scale[0], s6 = S("s6");
+  const p1 = 1 - seg(t, s6 - 0.4, s6 + 0.3);
+  set(o.k, { opacity: seg(t, a + 0.2, a + 1) });
+  o.stats.forEach((d, i) => { const k = seg(t, a + 0.5 + i * 1.4, a + 1.4 + i * 1.4); set(d, { opacity: k * p1, transform: `translateY(${30 * (1 - eout(k))}px)` }); d.querySelector(".n").textContent = (d.v * eout(seg(t, a + 0.5 + i * 1.4, a + 2.6 + i * 1.4))).toFixed(d.dec); });
+  const p2 = seg(t, s6 - 0.1, s6 + 0.6);
+  set(o.grid, { opacity: p2 }); set(o.big, { opacity: p2 }); set(o.chips, { opacity: seg(t, s6 + 1, s6 + 2) });
+  const lit = Math.floor(88 * eout(seg(t, s6 + 3, s6 + 6)));
+  o.order.forEach((idx, j) => { o.dots[idx].style.background = j < lit ? C.red : "#20272a"; o.dots[idx].style.opacity = j < lit ? 0.95 : 1; });
+  o.big.querySelector(".n").textContent = Math.round(88 * eout(seg(t, s6 + 3, s6 + 6)));
+  o.src.textContent = t < s6 ? "Source: PIB Backgrounder, Ministry of MSME (2026)" : "Source: ABB-commissioned survey, as reported by UNI India";
+  cam.style.transform = `scale(${lerp(1.0, 1.04, seg(t, a, B.scale[1]))})`;
+}, "02 · The scale");
+
+/* ---------- 3. WHY NOW ---------- */
+scene("urgency", ...B.urgency, cam => {
+  const o = {};
+  o.k = el("div", "abs k", cam, "BUILD 2036 · the next ten years", "left:150px;top:140px");
+  o.cv = canvas(cam);
+  o.now = el("div", "abs disp", cam, `The fix starts <span class="hl" style="--s:0;color:#e0c27e">NOW.</span>`, "left:0;right:0;top:330px;text-align:center;font-size:190px;letter-spacing:2px");
+  o.sub = el("div", "abs", cam, "with the machines they already own", "left:0;right:0;top:560px;text-align:center;font-size:38px;color:#aab1ae");
+  o.src = el("div", "src", cam, "Curves illustrative · CBAM definitive phase from 1 Jan 2026 · SIDBI: ₹30 lakh crore MSME credit gap");
+  return o;
+}, (t, o, cam) => {
+  const a = B.urgency[0], s8 = S("s8");
+  const pa = 1 - seg(t, s8 - 0.3, s8 + 0.4);
+  set(o.k, { opacity: seg(t, a + .2, a + 1) * pa }); set(o.cv, { opacity: pa }); set(o.src, { opacity: pa });
+  const g = o.cv.getContext("2d"); g.clearRect(0, 0, W, H);
+  if (pa > 0) {
+    const x0 = 200, x1 = 1720, y0 = 820, p = ease(seg(t, a + 0.5, a + 6));
+    g.strokeStyle = "rgba(255,255,255,.25)"; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y0); g.stroke();
+    g.font = "600 30px 'Geist Mono'"; g.fillStyle = "#aab1ae"; g.fillText("2026", x0 - 10, y0 + 50); g.fillText("2036", x1 - 70, y0 + 50);
+    const X = u => x0 + (x1 - x0) * u;
+    const big = u => y0 - 120 - 500 * Math.pow(u, 1.4), small = u => y0 - 120 - 60 * u;
+    const n = Math.floor(200 * p);
+    g.beginPath(); for (let i = 0; i <= n; i++) { const u = i / 200; g.lineTo(X(u), big(u)); } for (let i = n; i >= 0; i--) { const u = i / 200; g.lineTo(X(u), small(u)); } g.closePath(); g.fillStyle = "rgba(224,87,59,0.10)"; g.fill();
+    g.lineWidth = 5; g.strokeStyle = C.brass; g.beginPath(); for (let i = 0; i <= n; i++) { const u = i / 200; g.lineTo(X(u), big(u)); } g.stroke();
+    g.strokeStyle = "#5b6466"; g.setLineDash([12, 10]); g.beginPath(); for (let i = 0; i <= n; i++) { const u = i / 200; g.lineTo(X(u), small(u)); } g.stroke(); g.setLineDash([]);
+    g.font = "600 32px Geist"; g.fillStyle = C.brassL; if (p > .9) g.fillText("Large plants: automated, data-driven", X(.52), big(1) + 10);
+    g.fillStyle = "#8d9592"; if (p > .9) g.fillText("Small shops: still blind", X(.62), small(1) + 50);
+    ["Output", "Exports under carbon rules", "Credit"].forEach((s, i) => { const k = seg(t, a + 6.5 + i * 1.6, a + 7.2 + i * 1.6); if (k <= 0) return; const u = [0.5, 0.7, 0.9][i], y = (big(u) + small(u)) / 2 + 10 + (i === 1 ? 40 : 0); g.globalAlpha = k; g.font = "600 26px 'Geist Mono'"; const w = g.measureText(s.toUpperCase()).width + 40; g.fillStyle = "rgba(224,87,59,0.92)"; g.beginPath(); g.roundRect(X(u) - w / 2, y - 26, w, 48, 24); g.fill(); g.fillStyle = "#fff"; g.textAlign = "center"; g.fillText(s.toUpperCase(), X(u), y + 8); g.textAlign = "left"; g.globalAlpha = 1; });
+  }
+  const pn = seg(t, s8 - 0.2, s8 + 0.5); set(o.now, { opacity: pn, transform: `scale(${lerp(0.92, 1, eout(pn))})` }); set(o.sub, { opacity: seg(t, s8 + 1.2, s8 + 2) });
+  o.now.querySelector(".hl").style.setProperty("--s", eout(seg(t, s8 + 0.6, s8 + 1.3)));
+  cam.style.transform = `scale(${lerp(1, 1.05, seg(t, s8, B.urgency[1]))})`;
+}, "03 · Why now");
+
+/* ---------- 4. BRAND ---------- */
+const silk = (() => { const c = document.createElement("canvas"); c.width = 2400; c.height = 1400; const g = c.getContext("2d"); g.fillStyle = "#0a0d0e"; g.fillRect(0, 0, 2400, 1400);
+  for (let i = 0; i < 14; i++) { const gr = g.createLinearGradient(0, 0, 2400, 1400); const o = i / 14; gr.addColorStop(clamp(o - .12), "rgba(201,165,90,0)"); gr.addColorStop(o, `rgba(${i % 2 ? "224,194,126" : "201,165,90"},${0.07 + (i % 3) * 0.035})`); gr.addColorStop(clamp(o + .12), "rgba(201,165,90,0)"); g.fillStyle = gr; g.fillRect(0, 0, 2400, 1400); }
+  return c.toDataURL("image/jpeg", .92); })();
+function brandLayer(cam) { const s = el("img", "abs", cam, null, "left:-240px;top:-160px;width:2400px;height:1400px"); s.src = silk; return s; }
+scene("brand", ...B.brand, cam => {
+  const o = {}; o.silk = brandLayer(cam);
+  o.pre = el("div", "abs mono", cam, "INTRODUCING", "left:0;right:0;top:380px;text-align:center;font-size:24px;letter-spacing:12px;color:#c9a55a");
+  o.name = el("div", "abs disp", cam, `KARKHANA <span style="color:#c9a55a">AI</span>`, "left:0;right:0;top:420px;text-align:center;font-size:200px;letter-spacing:4px");
+  o.sub = el("div", "abs", cam, "Know which machine will stop. Before it does.", "left:0;right:0;top:660px;text-align:center;font-size:36px;color:#d7dbd8");
+  return o;
+}, (t, o, cam) => {
+  const a = B.brand[0];
+  set(o.silk, { transform: `translate(${lerp(0, -160, seg(t, a, B.brand[1]))}px,${lerp(0, -60, seg(t, a, B.brand[1]))}px)` });
+  set(o.pre, { opacity: seg(t, a + .1, a + .7) }); const k = seg(t, a + .4, a + 1.3);
+  set(o.name, { opacity: k, transform: `scale(${lerp(.9, 1, eout(k))})`, letterSpacing: lerp(30, 4, eout(k)) + "px" });
+  set(o.sub, { opacity: seg(t, a + 1.3, a + 2.1) });
+}, "");
+
+/* ---------- 5. SENSORS ---------- */
+scene("sensors", ...B.sensors, cam => {
+  const o = {};
+  const svg = `<svg width="760" height="720" viewBox="0 0 760 720" xmlns="http://www.w3.org/2000/svg">
+   <rect x="40" y="560" width="620" height="110" rx="10" fill="#1d2326" stroke="#2f383b"/><rect x="90" y="510" width="520" height="50" rx="6" fill="#252d30"/>
+   <rect x="420" y="80" width="140" height="430" rx="10" fill="#1d2326" stroke="#2f383b"/><rect x="230" y="110" width="220" height="150" rx="14" fill="#252d30" stroke="#353f43"/>
+   <rect x="305" y="260" width="62" height="120" rx="8" fill="#323b3f"/><rect x="322" y="380" width="28" height="44" fill="#9aa3a6"/><rect x="200" y="470" width="260" height="40" rx="4" fill="#2b3437"/></svg>`;
+  o.m = el("div", "abs", cam, svg, "left:180px;top:200px");
+  o.cab = el("div", "abs", cam, null, "left:880px;top:420px;width:120px;height:400px;border-radius:10px;background:#1d2326;border:1px solid #2f383b");
+  o.s = [[480, 470, C.red, "Accelerometer", "spindle housing · 12.8 kHz", "bearing impacts, imbalance"], [528, 520, C.amber, "Thermocouple", "bearing nose · 1 Hz", "heat confirms severity"], [940, 560, C.teal, "Current clamps ×3", "panel phases · no rewiring", "state, OEE, kW, kVA, carbon"]].map(([x, y, c, a, b, d], i) => {
+    const dot = el("div", "abs", cam, null, `left:${x - 16}px;top:${y - 16}px;width:32px;height:32px;border-radius:50%;background:${c};box-shadow:0 0 0 6px ${c}33`);
+    const card = el("div", "plate", cam, `<div style="font-size:34px;font-weight:600">${a}</div><div class="mono" style="font-size:19px;color:#9aa19e;margin-top:6px">${b}</div><div style="font-size:22px;color:${c};margin-top:10px">${d}</div>`, `left:1180px;top:${210 + i * 200}px;width:560px;padding:22px 28px;border-top-color:${c}`);
+    return { dot, card };
+  });
+  o.foot = el("div", "abs mono", cam, "No PLC · No rewiring · Phone accelerometer works as a free first sensor", "left:180px;top:850px;font-size:22px;color:#c9a55a;letter-spacing:1px");
+  return o;
+}, (t, o, cam) => {
+  const a = B.sensors[0];
+  set(o.m, { opacity: seg(t, a, a + .6) }); set(o.cab, { opacity: seg(t, a, a + .6) });
+  o.s.forEach((s, i) => { const k = spring(t - (a + 0.7 + i * 0.9), 16, 0.7); set(s.dot, { transform: `scale(${k})`, opacity: clamp(k) }); const kc = seg(t, a + 0.9 + i * 0.9, a + 1.5 + i * 0.9); set(s.card, { opacity: kc, transform: `translateX(${50 * (1 - eout(kc))}px)` }); });
+  set(o.foot, { opacity: seg(t, a + 3.4, a + 4.2) });
+  cam.style.transform = `scale(${lerp(1.02, 1, eout(seg(t, a, a + 2)))})`;
+}, "04 · The solution");
+
+/* ---------- 6. FLOOR ---------- */
+scene("floor", ...B.floor, cam => {
+  const o = {}; o.w = win(cam, 200, 90, 1520, 820, "floor", "karkhanabuild2036.vercel.app/floor");
+  o.tag = tagEl(cam, 1180, 120);
+  o.lab = el("div", "plate", cam, `<div class="k">Each machine vs its own baseline</div><div style="font-size:30px;margin-top:10px">Envelope at BPFO <span class="mono" style="color:#e0573b">z = 17</span> · overall RMS <span class="mono" style="color:#5fbf86">normal</span></div>`, "left:240px;top:700px;width:800px;padding:22px 30px");
+  return o;
+}, (t, o, cam) => {
+  const a = B.floor[0], b = B.floor[1];
+  const z = ease(seg(t, a + 0.3, a + 6));
+  set(o.w.img, { transform: `scale(${lerp(1.07, 1.55, z)}) translate(${-lerp(0, 300, z)}px,${-lerp(0, 175, z)}px)` });
+  const k = spring(t - (S("s11") + 5.8), 9, 0.55); set(o.tag, { opacity: clamp(k * 3), transform: `translateY(${-160 * (1 - clamp(k))}px) rotate(${(1 - k) * 18 + Math.sin(Math.max(0, t - S("s11") - 5.8) * 3) * 2 * Math.exp(-Math.max(0, t - S("s11") - 5.8))}deg)` });
+  const kl = seg(t, a + 1.4, a + 2.2); set(o.lab, { opacity: kl * (1 - seg(t, S("s11") + 5.4, S("s11") + 6)), transform: `translateY(${30 * (1 - eout(kl))}px)` });
+  cam.style.transform = `scale(${lerp(1, 1.03, seg(t, a, b))})`;
+}, "04 · The solution");
+
+/* ---------- 7. TWIN ---------- */
+scene("twin", ...B.twin, cam => {
+  const o = {}; o.w = win(cam, 200, 90, 1520, 820, "landing-02", "karkhanabuild2036.vercel.app/twins/cnc-04");
+  o.halo = el("div", "abs", cam, null, "width:220px;height:220px;border-radius:50%;border:3px solid #e0c27e;box-shadow:0 0 60px rgba(224,194,126,.5)");
+  o.call = el("div", "plate", cam, `<div class="k">Diagnosis</div><div style="font-size:34px;font-weight:600;margin-top:8px">Spindle bearing, outer race</div><div class="mono" style="font-size:20px;color:#aab1ae;margin-top:10px">evidence: envelope peaks at 1×, 2×, 3× BPFO<br>alternatives and limits shown</div>`, "left:1130px;top:560px;width:560px;padding:24px 30px");
+  return o;
+}, (t, o, cam) => {
+  const a = B.twin[0], b = B.twin[1]; const z = ease(seg(t, a, b));
+  set(o.w.img, { transform: `scale(${lerp(1.05, 1.3, z)}) translate(${-lerp(0, 170, z)}px,${-lerp(0, 60, z)}px)` });
+  const pr = (t * .9) % 1; set(o.halo, { left: (870 - pr * 30) + "px", top: (470 - pr * 30) + "px", width: (220 + pr * 60) + "px", height: (220 + pr * 60) + "px", opacity: seg(t, a + 1, a + 1.6) * (1 - pr) });
+  const kc = seg(t, a + 2.2, a + 3); set(o.call, { opacity: kc, transform: `translateY(${30 * (1 - eout(kc))}px)` });
+}, "04 · The solution");
+
+/* ---------- 8. DECISION ---------- */
+scene("decision", ...B.decision, cam => {
+  const o = {};
+  o.k = el("div", "abs k", cam, "It prices the decision", "left:200px;top:180px");
+  o.rows = [["Planned repair · Sunday", 24000, C.green, "parts ₹18,000 · labour ₹6,000 · no production lost"], ["Breakdown · Tuesday", 153900, C.red, "30 h down · express part · emergency labour · damage · penalty"]].map(([l, v, c, d], i) => {
+    const r = el("div", "abs", cam, `<div style="font-size:34px;font-weight:600">${l}</div><div class="bar" style="height:64px;border-radius:10px;background:${c};margin-top:14px;width:0"></div><div class="mono" style="font-size:20px;color:#9aa19e;margin-top:10px">${d}</div><div class="v mono" style="position:absolute;top:56px;font-size:46px;font-weight:700;color:${c}"></div>`, `left:200px;top:${260 + i * 210}px;width:1500px`); r.v = v; r.bar = r.querySelector(".bar"); r.val = r.querySelector(".v"); return r; });
+  o.save = el("div", "plate", cam, `<div class="k">Saved by planning ahead</div><div class="disp" style="font-size:110px;line-height:1;margin-top:8px;color:#e0c27e">₹1,29,900</div><div style="font-size:26px;color:#aab1ae">6.4× cheaper · even the worst-case input keeps it ₹74,900 cheaper</div>`, "left:200px;top:690px;width:1520px;padding:22px 34px;display:flex;gap:40px;align-items:baseline;white-space:nowrap");
+  o.src = el("div", "src", cam, "Prototype decision engine, default inputs");
+  return o;
+}, (t, o, cam) => {
+  const a = B.decision[0], s = S("s13");
+  set(o.k, { opacity: seg(t, a + .2, a + .8) });
+  o.rows.forEach((r, i) => { const t0 = s + 2.3 + i * 2.8; const k = eout(seg(t, t0, t0 + 1.6)); const wpx = r.v / 153900 * 1150 * k; set(r, { opacity: seg(t, t0 - .6, t0) }); r.bar.style.width = wpx + "px"; r.val.style.left = (wpx + 24) + "px"; r.val.textContent = inr(r.v * k); });
+  const ks = seg(t, s + 7.6, s + 8.4); set(o.save, { opacity: ks, transform: `translateY(${30 * (1 - eout(ks))}px)` }); set(o.src, { opacity: ks });
+  cam.style.transform = `scale(${lerp(1.03, 1, eout(seg(t, a, a + 3)))})`;
+}, "04 · The solution");
+
+/* ---------- 9. OWNER ---------- */
+scene("owner", ...B.owner, cam => {
+  const o = {};
+  o.phone = el("div", "abs", cam, `<div style="position:absolute;inset:16px;border-radius:44px;overflow:hidden;background:#0e1112"><img src="${IMG.owner}" style="width:100%;position:absolute;left:0;top:0"></div>`, "left:250px;top:90px;width:430px;height:880px;border-radius:60px;background:#1c2224;border:2px solid #343d40;box-shadow:0 50px 120px rgba(0,0,0,.7)");
+  o.img = o.phone.querySelector("img");
+  o.tag = tagEl(cam, 860, 180); o.stub = o.tag.querySelector(".stub");
+  o.btn = el("div", "abs", cam, `<span style="font-family:Mukta;font-weight:600">मंज़ूर करें</span> <span class="mono" style="font-size:20px;opacity:.7;margin-left:8px">APPROVE</span>`, "left:860px;top:560px;padding:20px 40px;border-radius:999px;background:#f4f1e8;color:#0a0d0e;font-size:38px");
+  o.cur = el("div", "abs", cam, `<svg width="34" height="40" viewBox="0 0 26 30"><path d="M2 2 L2 24 L8 18 L12 28 L16 26 L12 16 L21 16 Z" fill="#f4f1e8" stroke="#0b0d0e" stroke-width="1.6" stroke-linejoin="round"/></svg>`, "left:0;top:0");
+  o.ok = el("div", "plate", cam, `<div class="k" style="color:#5fbf86">Approved · synced to every device</div><div style="font-size:30px;margin-top:10px">Work order: Sunday, 6 h, bearing pair</div><div style="font-size:24px;color:#aab1ae;margin-top:8px">Nothing is bought or stopped without a human saying yes.</div>`, "left:860px;top:700px;width:860px;padding:24px 32px;border-top-color:#5fbf86");
+  return o;
+}, (t, o, cam) => {
+  const a = B.owner[0], s = S("s14");
+  const kp = seg(t, a, a + .8); set(o.phone, { opacity: kp, transform: `translateY(${60 * (1 - eout(kp))}px) rotate(${lerp(-4, -2, kp)}deg)` });
+  set(o.img, { transform: `translateY(${-lerp(0, 330, ease(seg(t, a + 1, a + 6)))}px)` });
+  set(o.tag, { opacity: seg(t, a + .6, a + 1.2) }); set(o.btn, { opacity: seg(t, a + 1.4, a + 2) });
+  // cursor travels to the button and presses
+  const cx = kf([[s + 1.8, 1500], [s + 3.2, 1010]])(t), cy = kf([[s + 1.8, 900], [s + 3.2, 600]])(t); const press = seg(t, s + 3.3, s + 3.45) * (1 - seg(t, s + 3.45, s + 3.7));
+  set(o.cur, { left: cx + "px", top: cy + "px", opacity: seg(t, s + 1.6, s + 2) * (1 - seg(t, s + 5.5, s + 6)) });
+  set(o.btn, { transform: `scale(${1 - .06 * press})`, background: t > s + 3.45 ? "#5fbf86" : "#f4f1e8" });
+  // the stub tears off
+  const tear = seg(t, s + 3.6, s + 4.8); set(o.stub, { transform: `translate(${40 * tear}px,${260 * tear * tear}px) rotate(${28 * tear}deg)`, opacity: 1 - seg(t, s + 4.3, s + 4.8) });
+  set(o.tag, { background: t > s + 3.6 ? "#3f8f62" : "#e07a2e" }); o.tag.querySelector("b").textContent = t > s + 3.6 ? "SCHEDULED" : "ATTENTION";
+  const ko = seg(t, s + 4.4, s + 5.2); set(o.ok, { opacity: ko, transform: `translateY(${30 * (1 - eout(ko))}px)` });
+}, "04 · The solution");
+
+/* ---------- 10. TECH ---------- */
+scene("tech", ...B.tech, cam => {
+  const o = {}; o.k = el("div", "abs k", cam, "How it hears a failing bearing", "left:150px;top:140px");
+  o.cv = canvas(cam);
+  o.lbl = ["Raw vibration", "Band-pass 2.4–4.2 kHz", "Hilbert envelope", "Envelope spectrum"].map((s, i) => el("div", "abs mono", cam, s, `left:${150 + i * 420}px;top:250px;font-size:22px;color:#d7dbd8`));
+  o.ag = el("div", "abs", cam, ["Sense", "Explain", "Price", "Propose"].map((s, i) => `<span class="mono" style="display:inline-block;padding:14px 26px;border-radius:999px;border:1px solid rgba(201,165,90,.6);color:#e0c27e;font-size:24px;margin-right:16px">${s}</span>`).join("") + `<span style="font-size:30px;margin:0 18px;color:#8d9592">→</span><span class="mono" style="display:inline-block;padding:14px 30px;border-radius:999px;background:#f4f1e8;color:#0a0d0e;font-size:24px;font-weight:700">People decide</span>`, "left:150px;top:735px");
+  return o;
+}, (t, o, cam) => {
+  const a = B.tech[0], s = S("s15");
+  set(o.k, { opacity: seg(t, a + .2, a + .8) });
+  const g = o.cv.getContext("2d"); g.clearRect(0, 0, W, H);
+  for (let i = 0; i < 4; i++) {
+    const k = seg(t, a + .6 + i * 1.3, a + 1.6 + i * 1.3); o.lbl[i].style.opacity = k; if (k <= 0) continue;
+    const x0 = 150 + i * 420, y0 = 300, w = 380, h = 380; g.globalAlpha = k;
+    g.fillStyle = "#151a1c"; g.beginPath(); g.roundRect(x0, y0, w, h, 16); g.fill(); g.strokeStyle = "rgba(255,255,255,.08)"; g.stroke();
+    g.lineWidth = 2.2; g.strokeStyle = i === 3 ? C.red : C.paper; g.beginPath();
+    const N = 190, draw = Math.floor(N * eout(k));
+    for (let j = 0; j <= draw; j++) { const u = j / N, X = x0 + 15 + u * (w - 30); let v = 0; const r = Math.sin(j * 12.9898 + i) * 43758.5453, nz = r - Math.floor(r) - .5;
+      if (i === 0) v = .35 * Math.sin(u * 70 + t * 6) + .3 * nz + (j % 27 < 2 ? .9 : 0);
+      if (i === 1) v = j % 27 < 5 ? (1 - (j % 27) / 5) * Math.sin(j * 3) : .06 * nz;
+      if (i === 2) v = j % 27 < 6 ? .95 - (j % 27) * .16 : .05 + .03 * nz;
+      if (i === 3) { v = .05 + .05 * Math.abs(nz) + [1, 2, 3].reduce((acc, hh) => acc + Math.exp(-((u - hh * .22) ** 2) / .00025) * (1.05 - hh * .22), 0); }
+      const Y = i === 3 ? y0 + h - 30 - v * 250 : y0 + h / 2 - v * 120; j ? g.lineTo(X, Y) : g.moveTo(X, Y); }
+    g.stroke();
+    if (i === 3 && k > .6) { g.font = "500 20px 'Geist Mono'"; g.fillStyle = C.red; ["1×", "2×", "3× BPFO"].forEach((s2, hh) => g.fillText(s2, x0 + 15 + (hh + 1) * .22 * (w - 30) - 12, y0 + 40)); }
+    if (i < 3) { g.fillStyle = C.brass; g.beginPath(); g.moveTo(x0 + w + 12, y0 + h / 2 - 12); g.lineTo(x0 + w + 32, y0 + h / 2); g.lineTo(x0 + w + 12, y0 + h / 2 + 12); g.fill(); }
+    g.globalAlpha = 1;
+  }
+  const ka = seg(t, s + 7.4, s + 8.2); set(o.ag, { opacity: ka, transform: `translateY(${30 * (1 - eout(ka))}px)` });
+  cam.style.transform = `scale(${lerp(1, 1.04, seg(t, a, B.tech[1]))})`;
+}, "05 · How it works");
+
+/* ---------- 11. PROOF ---------- */
+scene("proof", ...B.proof, cam => {
+  const o = {};
+  o.big = el("div", "abs", cam, `<div class="k">Unseen simulated test set · 180 runs</div><div class="disp" style="font-size:230px;line-height:.95;color:#e0c27e"><span class="n">0</span><span style="font-size:100px">%</span></div><div style="font-size:30px;color:#aab1ae">correct · 0 faults missed · 1 false alarm in 60 healthy runs</div>`, "left:150px;top:150px");
+  o.m = el("div", "abs", cam, null, "left:160px;top:520px;display:grid;grid-template-columns:repeat(3,90px);gap:8px");
+  o.cells = [59, 1, 0, 0, 60, 0, 0, 0, 60].map((v, i) => el("div", "mono", o.m, "", `height:90px;border-radius:10px;display:grid;place-items:center;font-size:32px;font-weight:700;background:${[0, 4, 8].includes(i) ? "#2f8a57" : v ? "#e0573b" : "#1a2022"}`));
+  o.mv = [59, 1, 0, 0, 60, 0, 0, 0, 60];
+  o.ml = el("div", "abs mono", cam, "rows: truth<br>columns: predicted<br>healthy · bearing · backlash", "left:460px;top:640px;font-size:20px;color:#8d9592;white-space:normal;width:300px;line-height:1.6");
+  o.cw = canvas(cam);
+  o.cwl = el("div", "abs", cam, `<div class="k">Real bearing data · CWRU</div><div style="font-size:30px;margin-top:8px">14 of 14 windows separated</div><div class="mono" style="font-size:20px;color:#9aa19e;margin-top:6px">fault 39–50× noise floor · healthy under 3×</div>`, "left:1060px;top:200px");
+  o.src = el("div", "src", cam, "scripts/eval-accuracy.ts · Case Western Reserve University Bearing Data Center");
+  return o;
+}, (t, o, cam) => {
+  const a = B.proof[0];
+  const k1 = seg(t, a + .3, a + 2.5); set(o.big, { opacity: seg(t, a + .1, a + .7) }); o.big.querySelector(".n").textContent = (99.4 * eout(k1)).toFixed(1);
+  o.cells.forEach((c, i) => { const k = seg(t, a + 1.5 + i * .18, a + 1.9 + i * .18); c.style.opacity = k; c.textContent = Math.round(o.mv[i] * k); });
+  set(o.ml, { opacity: seg(t, a + 2, a + 2.6) }); set(o.src, { opacity: seg(t, a + 2, a + 2.6) });
+  set(o.cwl, { opacity: seg(t, a + 4, a + 4.8) });
+  const g = o.cw.getContext("2d"); g.clearRect(0, 0, W, H);
+  const hv = [2.1, 2.7, 1.7, 2.4, 2.7, 2.4, 1.7], fv = [46.8, 44.3, 44.4, 46.1, 38.6, 49.9, 44.7];
+  const gy = 800, sc = v => Math.log10(v) / Math.log10(60) * 420;
+  const k = seg(t, a + 4.2, a + 6.5);
+  if (k > 0) { g.strokeStyle = C.amber; g.setLineDash([8, 8]); g.beginPath(); g.moveTo(1060, gy - sc(6)); g.lineTo(1760, gy - sc(6)); g.stroke(); g.setLineDash([]); g.font = "500 18px 'Geist Mono'"; g.fillStyle = C.amber; g.fillText("alarm at 6× the noise floor", 1060, gy - sc(6) - 12); }
+  [...hv, ...fv].forEach((v, i) => { const kk = eout(seg(t, a + 4.2 + i * .12, a + 4.9 + i * .12)); const x = 1060 + i * 48 + (i >= 7 ? 40 : 0); g.fillStyle = i < 7 ? C.teal : C.red; g.fillRect(x, gy - sc(v) * kk, 34, sc(v) * kk); });
+  cam.style.transform = `scale(${lerp(1, 1.03, seg(t, a, B.proof[1]))})`;
+}, "05 · How it works");
+
+/* ---------- 12. ADOPT ---------- */
+scene("adopt", ...B.adopt, cam => {
+  const o = {}; o.k = el("div", "abs k", cam, "Built to be adopted", "left:150px;top:200px");
+  o.p = [["≈₹25,000", "hardware per machine", "off-the-shelf at Indian listings"], ["1 hour", "to install", "clamp-on, magnet mount"], ["1 week", "to learn the baseline", "then live alerts"]].map(([v, l, d], i) => el("div", "plate", cam, `<div class="disp" style="font-size:120px;line-height:1;color:#e0c27e">${v}</div><div style="font-size:34px;margin-top:12px">${l}</div><div class="mono" style="font-size:20px;color:#9aa19e;margin-top:10px">${d}</div>`, `left:${150 + i * 555}px;top:300px;width:510px;height:400px;padding:44px 40px`));
+  o.foot = el("div", "abs mono", cam, "No controller integration · works on 10 to 20 year-old machines · Hindi and English", "left:150px;top:770px;font-size:24px;color:#c9a55a");
+  return o;
+}, (t, o, cam) => {
+  const a = B.adopt[0]; set(o.k, { opacity: seg(t, a + .2, a + .8) });
+  o.p.forEach((p, i) => { const k = spring(t - (a + .5 + i * 1.7), 11, .9); set(p, { opacity: clamp(k), transform: `translateY(${60 * (1 - k)}px)` }); });
+  set(o.foot, { opacity: seg(t, a + 5.5, a + 6.3) });
+  cam.style.transform = `scale(${lerp(1.03, 1, eout(seg(t, a, B.adopt[1])))})`;
+}, "06 · Adoption");
+
+/* ---------- 13. IMPACT ---------- */
+scene("impact", ...B.impact, cam => {
+  const o = {}; o.w = win(cam, 120, 140, 900, 560, "oee", "karkhanabuild2036.vercel.app/oee");
+  o.w2 = win(cam, 120, 140, 900, 560, "energy-flow", "karkhanabuild2036.vercel.app/energy");
+  o.cv = canvas(cam);
+  o.lab = el("div", "abs", cam, `<div class="k">Demand guard</div><div style="font-size:30px;margin-top:8px">Same machines. A different restart order.</div>`, "left:1100px;top:150px");
+  o.tags = el("div", "abs", cam, ["OEE from one clamp", "Energy and leaks", "Carbon per part"].map(s => `<span class="mono" style="display:inline-block;padding:12px 22px;border-radius:999px;border:1px solid rgba(255,255,255,.22);font-size:22px;margin-right:14px">${s}</span>`).join(""), "left:120px;top:760px");
+  return o;
+}, (t, o, cam) => {
+  const a = B.impact[0], b = B.impact[1];
+  set(o.w.d, { opacity: seg(t, a, a + .6) * (1 - seg(t, a + 3.6, a + 4.2)) }); set(o.w.img, { transform: `scale(${lerp(1, 1.12, seg(t, a, a + 4.2))})` });
+  set(o.w2.d, { opacity: seg(t, a + 3.6, a + 4.2) }); set(o.w2.img, { transform: `scale(${lerp(1.05, 1.15, seg(t, a + 3.6, b))})` });
+  set(o.tags, { opacity: seg(t, a + 1, a + 1.8) }); set(o.lab, { opacity: seg(t, a + 2, a + 2.8) });
+  const g = o.cv.getContext("2d"); g.clearRect(0, 0, W, H);
+  const k = ease(seg(t, a + 2.5, a + 7)); if (k <= 0) return;
+  const x0 = 1100, y0 = 700, w = 680, h = 400, ys = v => y0 - 10 - (v - 10) / 92 * (h - 100);
+  g.fillStyle = "#151a1c"; g.beginPath(); g.roundRect(x0 - 20, y0 - h - 30, w + 40, h + 70, 16); g.fill();
+  const curve = (stag, peak, col) => { g.strokeStyle = col; g.lineWidth = 4; g.beginPath(); const n = Math.floor(240 * k); for (let j = 0; j <= n; j++) { const tt = j / 240 * 60; let v = 18; for (let m = 0; m < 5; m++) { const s2 = 8 + m * stag; if (tt > s2) v += 12 + (tt < s2 + 1.5 ? 24 * (1 - (tt - s2) / 1.5) : 0); } v = Math.min(v, peak); const X = x0 + tt / 60 * w; j ? g.lineTo(X, ys(v)) : g.moveTo(X, ys(v)); } g.stroke(); };
+  curve(0, 92.2, C.red); curve(6, 81.6, C.green);
+  g.font = "600 22px 'Geist Mono'"; const lk = seg(t, a + 5, a + 6); g.globalAlpha = lk; g.fillStyle = C.red; g.fillRect(x0, y0 - h - 6, 16, 16); g.fillText("92.2 kVA · all restart together", x0 + 26, y0 - h + 8); g.fillStyle = C.green; g.fillRect(x0, y0 - h + 26, 16, 16); g.fillText("81.6 kVA · staggered by 6 min", x0 + 26, y0 - h + 40); g.globalAlpha = 1;
+}, "07 · Impact");
+
+/* ---------- 14. VALUE ---------- */
+scene("value", ...B.value, cam => {
+  const o = {}; o.k = el("div", "abs k", cam, "For one machine, one year", "left:150px;top:180px");
+  o.v = el("div", "abs", cam, `<div class="disp" style="font-size:200px;line-height:.95;color:#e0c27e"><span class="n">₹0</span></div><div style="font-size:34px;color:#d7dbd8">of value per machine per year</div><div class="mono" style="font-size:20px;color:#8d9592;margin-top:10px">planned repairs ₹77,940 · energy ₹15,757 · demand ₹8,875</div>`, "left:150px;top:250px");
+  o.c = el("div", "plate", cam, `<div class="k">Cost</div><div class="disp" style="font-size:96px;line-height:1;margin-top:6px">₹1,500<span style="font-size:40px;color:#9aa19e"> / month</span></div><div class="mono" style="font-size:20px;color:#9aa19e;margin-top:8px">+ ₹30,000 kit, or lease-to-own</div>`, "left:1150px;top:260px;width:620px");
+  o.bar = el("div", "abs", cam, `<div class="k">Kit payback</div><div style="position:relative;height:40px;margin-top:16px;border-radius:20px;background:#1a2022;width:1620px;overflow:hidden"><div class="f" style="position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#c9a55a,#e0c27e);width:0"></div></div><div class="mono m" style="font-size:24px;margin-top:12px;color:#e0c27e"></div>`, "left:150px;top:700px");
+  o.src = el("div", "src", cam, "Conservative model: one major failure a year, 60% caught in time · full workings in the report");
+  return o;
+}, (t, o, cam) => {
+  const a = B.value[0]; set(o.k, { opacity: seg(t, a + .2, a + .8) });
+  const k = eout(seg(t, a + .4, a + 2.6)); set(o.v, { opacity: seg(t, a + .2, a + .8) }); o.v.querySelector(".n").textContent = inr(102572 * k);
+  const kc = seg(t, a + 3.2, a + 4); set(o.c, { opacity: kc, transform: `translateX(${50 * (1 - eout(kc))}px)` });
+  const kb = seg(t, a + 5.8, a + 8.4); set(o.bar, { opacity: seg(t, a + 5.4, a + 6) }); o.bar.querySelector(".f").style.width = (eout(kb) * 4.3 / 12 * 1620) + "px"; o.bar.querySelector(".m").textContent = (4.3 * eout(kb)).toFixed(1) + " months of 12"; set(o.src, { opacity: seg(t, a + 5.4, a + 6) });
+}, "07 · Impact");
+
+/* ---------- 15. NATION ---------- */
+scene("nation", ...B.nation, cam => {
+  const o = {}; o.k = el("div", "abs k", cam, "At 15,000 machines, every year", "left:150px;top:200px");
+  o.n = [["₹", 154, " crore", "back in Indian factories"], ["", 2.7, " lakh hours", "of unplanned downtime avoided"], ["", 21500, " t CO₂", "avoided at 0.727 tCO₂/MWh"]].map(([p, v, u, l], i) => { const d = el("div", "abs", cam, `<div class="disp" style="font-size:${i ? 110 : 190}px;line-height:1;color:${i ? C.paper : C.brassL}">${p}<span class="n">0</span><span style="font-size:${i ? 50 : 70}px;color:#c9a55a">${u}</span></div><div style="font-size:30px;color:#aab1ae;margin-top:6px">${l}</div>`, i ? `left:${150 + (i - 1) * 820}px;top:620px` : "left:150px;top:270px"); d.v = v; return d; });
+  o.src = el("div", "src", cam, "Year-5 plan · CEA CO₂ Baseline Database v20 · estimates from stated assumptions");
+  return o;
+}, (t, o, cam) => {
+  const a = B.nation[0]; set(o.k, { opacity: seg(t, a + .2, a + .8) });
+  o.n.forEach((d, i) => { const k = seg(t, a + .4 + i * 1.2, a + 2.6 + i * 1.2); set(d, { opacity: seg(t, a + .3 + i * 1.2, a + .9 + i * 1.2) }); const v = d.v * eout(k); d.querySelector(".n").textContent = d.v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString("en-IN"); });
+  set(o.src, { opacity: seg(t, a + 3, a + 3.6) });
+  cam.style.transform = `scale(${lerp(1, 1.04, seg(t, a, B.nation[1]))})`;
+}, "07 · Impact");
+
+/* ---------- 16. CLOSE ---------- */
+scene("close", ...B.close, cam => {
+  const o = {}; o.silk = brandLayer(cam);
+  o.line = el("div", "abs", cam, `Know which machine will stop, <span class="hl" style="--s:0;color:#e0c27e">before it does.</span>`, "left:0;right:0;top:430px;text-align:center;font-size:76px;font-weight:600;letter-spacing:-1.5px");
+  o.name = el("div", "abs disp", cam, `KARKHANA <span style="color:#c9a55a">AI</span>`, "left:0;right:0;top:330px;text-align:center;font-size:170px;letter-spacing:4px");
+  o.url = el("div", "abs mono", cam, "karkhanabuild2036.vercel.app", "left:0;right:0;top:560px;text-align:center;font-size:34px;color:#e0c27e;letter-spacing:1px");
+  o.team = el("div", "abs", cam, `<div class="k" style="text-align:center">Team Outliers · BUILD 2036</div><div style="font-size:28px;color:#d7dbd8;margin-top:14px;text-align:center">Jeevesh Bodhani · Shreyas Kale · Swayam Panchal · Rishit Lahoti</div>`, "left:0;right:0;top:660px");
+  return o;
+}, (t, o, cam) => {
+  const a = B.close[0], s22 = S("s22");
+  set(o.silk, { transform: `translate(${lerp(0, -200, seg(t, a, DUR))}px,${lerp(0, -80, seg(t, a, DUR))}px)` });
+  const kl = seg(t, a + .2, a + 1); const out = seg(t, s22 - .6, s22 + .2);
+  set(o.line, { opacity: kl * (1 - out), transform: `scale(${lerp(.96, 1.02, seg(t, a, s22))})` });
+  o.line.querySelector(".hl").style.setProperty("--s", eout(seg(t, S("s21") + 2.4, S("s21") + 3.2)));
+  const kn = seg(t, s22 - .2, s22 + .8); set(o.name, { opacity: kn, transform: `scale(${lerp(.92, 1, eout(kn))})` });
+  set(o.url, { opacity: seg(t, s22 + .6, s22 + 1.3) }); set(o.team, { opacity: seg(t, s22 + 1.2, s22 + 2) });
+}, "");
+
+// ---------------------------------------------------------------- captions, HUD, grain
+const hud = el("div", null, stage, null, "position:absolute;inset:0;pointer-events:none");
+const brandH = el("div", "abs mono", hud, `KARKHANA <span style="color:#c9a55a">AI</span>`, "left:70px;top:50px;font-size:20px;letter-spacing:4px");
+const chap = el("div", "abs mono", hud, "", "right:70px;top:50px;font-size:18px;letter-spacing:3px;color:#c9a55a;text-transform:uppercase");
+const prog = el("div", "abs", hud, null, "left:0;bottom:0;height:4px;background:#c9a55a;width:0");
+const capWrap = el("div", null, stage, null, "position:absolute;left:0;right:0;bottom:60px;display:flex;justify-content:center;pointer-events:none");
+const capShade = el("div", "abs", stage, null, "left:0;right:0;bottom:0;height:300px;background:linear-gradient(180deg,rgba(10,13,14,0),rgba(10,13,14,.88));pointer-events:none");
+stage.appendChild(capWrap);
+const capBox = el("div", null, capWrap, null, "max-width:1560px;text-align:center;font-size:38px;line-height:1.34;font-weight:500;letter-spacing:-.2px;padding:0 40px;text-shadow:0 2px 16px rgba(0,0,0,.9)");
+// caption word timing: map each displayed word to a time through the spoken word offsets
+for (const l of TL.lines) {
+  const spoken = l.text; let pos = 0; const marks = [];
+  for (const [t0, , w] of l.words) { const i = spoken.indexOf(w, pos); if (i >= 0) { marks.push([i / spoken.length, t0]); pos = i + w.length; } }
+  marks.push([1, l.end]);
+  const words = l.cap.split(" "); let c = 0;
+  l.capWords = words.map(w => { const r = c / l.cap.length; c += w.length + 1; let tt = l.start; for (let j = 0; j < marks.length; j++) { if (marks[j][0] <= r + 1e-6) tt = marks[j][1]; } return [w, tt]; });
+  l.spans = null;
+}
+let curCap = null;
+function caption(t) {
+  const l = TL.lines.find(x => t >= x.start - 0.15 && t <= x.end + 0.5);
+  if (!l) { capBox.style.opacity = 0; curCap = null; return; }
+  if (curCap !== l.id) { capBox.innerHTML = l.capWords.map(([w]) => `<span>${w}</span>`).join(" "); curCap = l.id; }
+  const sp = capBox.children; l.capWords.forEach(([, tt], i) => { const k = seg(t, tt - 0.05, tt + 0.15); sp[i].style.color = `rgba(244,241,232,${0.38 + 0.62 * k})`; });
+  capBox.style.opacity = seg(t, l.start - 0.15, l.start + 0.1) * (1 - seg(t, l.end + 0.25, l.end + 0.5));
+}
+const grains = [0, 1, 2].map(i => { const c = document.createElement("canvas"); c.width = 640; c.height = 360; const g = c.getContext("2d"); const d = g.createImageData(640, 360); const r = rng(11 + i); for (let p = 0; p < d.data.length; p += 4) { const v = r() * 255; d.data[p] = d.data[p + 1] = d.data[p + 2] = v; d.data[p + 3] = 255; } g.putImageData(d, 0, 0); return c.toDataURL("image/png"); });
+const grainEls = grains.map(src => { const g = el("img", "abs", stage, null, "left:0;top:0;width:1920px;height:1080px;opacity:0;mix-blend-mode:overlay;pointer-events:none"); g.src = src; return g; });
+
+// ---------------------------------------------------------------- seek
+const FADE = 0.45;
+function seek(t) {
+  t = clamp(t, 0, DUR);
+  for (const s of scenes) {
+    const a = s.a - (s.a > 0 ? FADE : 0), b = s.b + (s.b < DUR ? FADE : 0);
+    if (t < a || t > b) { s.root.style.display = "none"; continue; }
+    s.root.style.display = "block";
+    const fin = s.a > 0 ? seg(t, s.a - FADE, s.a + FADE) : 1, fout = s.b < DUR ? 1 - seg(t, s.b - FADE, s.b + FADE) : 1;
+    const al = Math.min(fin, fout);
+    s.root.style.opacity = ease(al);
+    s.root.style.filter = al < 0.999 ? `blur(${(1 - ease(al)) * 9}px)` : "none";
+    s.update(t, s.ctx, s.cam);
+  }
+  const cur = scenes.find(s => t >= s.a && t < s.b) || scenes[scenes.length - 1];
+  chap.textContent = cur.chapter; chap.style.opacity = cur.chapter ? 1 : 0; brandH.style.opacity = ["brand", "close"].includes(cur.id) || t < 2 ? 0 : 0.9;
+  prog.style.width = (t / DUR * 100) + "%";
+  set(glow, { opacity: 0.6, transform: `translate(${lerp(-300, 1000, (Math.sin(t * .07) + 1) / 2)}px,${lerp(-500, 200, (Math.cos(t * .05) + 1) / 2)}px)` });
+  grainEls.forEach((g, i) => g.style.opacity = i === Math.floor(t * 24) % 3 ? 0.05 : 0);
+  caption(t);
+  const end = 1 - seg(t, DUR - 0.8, DUR); stage.style.filter = end < 1 ? `brightness(${end})` : "none";
+}
+
+// ---------------------------------------------------------------- audio: narration + synthesised score + effects
+function b64buf(b64) { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; }
+window.buildAudio = async function (ctx) {
+  const master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
+  const narr = await ctx.decodeAudioData(b64buf(NARR));
+  const ns = ctx.createBufferSource(); ns.buffer = narr; const ng = ctx.createGain(); ng.gain.value = 1.15; ns.connect(ng).connect(master); ns.start(0);
+  // music bus with ducking under speech
+  const mus = ctx.createGain(); mus.connect(master);
+  mus.gain.setValueAtTime(0.0, 0); mus.gain.linearRampToValueAtTime(0.42, 2.0);
+  for (const l of TL.lines) { mus.gain.setTargetAtTime(0.17, l.start - 0.3, 0.15); mus.gain.setTargetAtTime(0.36, l.end + 0.25, 0.45); }
+  mus.gain.setTargetAtTime(0.0, DUR - 2.0, 0.6);
+  const rev = ctx.createConvolver(); { const len = ctx.sampleRate * 2.6, ir = ctx.createBuffer(2, len, ctx.sampleRate); const r = rng(5); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (r() * 2 - 1) * Math.pow(1 - i / len, 2.6); } rev.buffer = ir; }
+  const wet = ctx.createGain(); wet.gain.value = 0.35; rev.connect(wet).connect(mus);
+  const BPM = 84, beat = 60 / BPM, bar = beat * 4;
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  // chords (MIDI): story in A minor, lift to C major at the brand
+  const minor = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]]; // Am F C G
+  const major = [[48, 52, 55, 59], [53, 57, 60, 64], [57, 60, 64, 67], [55, 59, 62, 65]]; // Cmaj7 Fmaj7 Am7 G7-ish
+  const tBrand = S("s9") - 0.35, tSol = S("s11") - 0.3, tClose = S("s21") - 0.3;
+  function pad(t0, dur, notes, vol, cutoff) {
+    const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = cutoff; f.Q.value = 0.4;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + Math.min(1.6, dur * .4)); g.gain.setValueAtTime(vol, t0 + dur - 0.9); g.gain.linearRampToValueAtTime(0, t0 + dur + 0.6);
+    f.connect(g); g.connect(mus); g.connect(rev);
+    for (const n of notes) for (const d of [-6, 5]) { const o = ctx.createOscillator(); o.type = "triangle"; o.frequency.value = hz(n); o.detune.value = d; const og = ctx.createGain(); og.gain.value = 0.07; o.connect(og).connect(f); o.start(t0); o.stop(t0 + dur + 0.8); }
+    const sub = ctx.createOscillator(); sub.type = "sine"; sub.frequency.value = hz(notes[0] - 12); const sg = ctx.createGain(); sg.gain.value = 0.10; sub.connect(sg).connect(g); sub.start(t0); sub.stop(t0 + dur + 0.8);
+  }
+  function pluck(t0, m, vol) { const o = ctx.createOscillator(); o.type = "triangle"; o.frequency.value = hz(m); const g = ctx.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.005); g.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.6); const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 2600; o.connect(f).connect(g); g.connect(mus); g.connect(rev); o.start(t0); o.stop(t0 + 0.7); }
+  const nb = (() => { const len = ctx.sampleRate, b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0), r = rng(3); for (let i = 0; i < len; i++) d[i] = r() * 2 - 1; return b; })();
+  function noise(t0, dur, vol, type, f0, f1, dest = master) { const s = ctx.createBufferSource(); s.buffer = nb; s.loop = true; const f = ctx.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t0 + dur); f.Q.value = 0.8; const g = ctx.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + dur * .35); g.gain.linearRampToValueAtTime(0, t0 + dur); s.connect(f).connect(g).connect(dest); s.start(t0); s.stop(t0 + dur + .05); }
+  function kick(t0, vol) { const o = ctx.createOscillator(); o.frequency.setValueAtTime(110, t0); o.frequency.exponentialRampToValueAtTime(42, t0 + 0.16); const g = ctx.createGain(); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.32); o.connect(g).connect(mus); o.start(t0); o.stop(t0 + 0.35); }
+  function tick(t0, vol = 0.08, f = 2400) { const o = ctx.createOscillator(); o.type = "sine"; o.frequency.value = f; const g = ctx.createGain(); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0005, t0 + 0.05); o.connect(g).connect(master); o.start(t0); o.stop(t0 + 0.06); }
+  function boom(t0) { const o = ctx.createOscillator(); o.frequency.setValueAtTime(70, t0); o.frequency.exponentialRampToValueAtTime(28, t0 + 1.4); const g = ctx.createGain(); g.gain.setValueAtTime(0.9, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 1.8); o.connect(g).connect(master); o.start(t0); o.stop(t0 + 1.9); noise(t0, 0.9, 0.35, "lowpass", 900, 120); }
+  function chime(t0, ms, vol = 0.1) { ms.forEach((m, i) => { const o = ctx.createOscillator(); o.type = "sine"; o.frequency.value = hz(m); const g = ctx.createGain(); g.gain.setValueAtTime(0, t0 + i * .07); g.gain.linearRampToValueAtTime(vol, t0 + i * .07 + .01); g.gain.exponentialRampToValueAtTime(0.0005, t0 + i * .07 + 2.4); o.connect(g); g.connect(master); g.connect(rev); o.start(t0 + i * .07); o.stop(t0 + 2.6 + i * .07); }); }
+  // score
+  for (let t = 0, i = 0; t < tBrand - 0.5; t += bar * 2, i++) pad(t, Math.min(bar * 2, tBrand - t), minor[i % 4], 0.55, t < S("s4") ? 900 : 1300);
+  for (let t = tBrand, i = 0; t < tClose; t += bar * 2, i++) pad(t, Math.min(bar * 2, tClose - t + 0.4), major[i % 4], 0.5, 1700);
+  pad(tClose, DUR - tClose - 0.5, [48, 55, 60, 64, 67], 0.55, 1500);
+  // arpeggio + soft kick during the solution and impact
+  const arp = [0, 7, 12, 16, 12, 7, 4, 7];
+  for (let t = tSol, k = 0; t < tClose - 0.3; t += beat / 2, k++) { const ch = major[Math.floor((t - tBrand) / (bar * 2)) % 4]; pluck(t, ch[0] + 12 + arp[k % 8] - (arp[k % 8] > 12 ? 12 : 0), 0.028); }
+  for (let t = tSol + bar, k = 0; t < tClose - 0.5; t += beat, k++) if (k % 2 === 0) kick(t, 0.2);
+  // the bearing's ring in story: soft high pulses
+  for (let t = S("s3"); t < S("s4"); t += 0.18) tick(t, 0.02, 3200);
+  // effects
+  boom(S("s4") + 0.05);
+  for (let i = 0; i < 5; i++) tick(S("s4") + 2.25 + i * 0.75, 0.07, 1800);
+  for (const s of scenes.slice(1)) noise(s.a - 0.5, 0.9, 0.06, "bandpass", 400, 3200);
+  chime(tBrand + 0.4, [72, 76, 79, 84], 0.07);
+  for (let i = 0; i < 3; i++) tick(B.sensors[0] + 0.7 + i * 0.9, 0.09, 1500);
+  tick(S("s11") + 5.9, 0.12, 900);
+  tick(S("s14") + 3.4, 0.12, 1200); noise(S("s14") + 3.6, 0.35, 0.12, "highpass", 2500, 6000);
+  for (let i = 0; i < 3; i++) tick(B.adopt[0] + 0.5 + i * 1.7, 0.08, 1500);
+  chime(S("s22") + 0.2, [60, 64, 67, 72, 76], 0.08);
+};
+
+// ---------------------------------------------------------------- preview / render plumbing
+async function ready() {
+  await Promise.all([...document.images].map(i => i.decode().catch(() => {})));
+  await document.fonts.ready;
+  window.VIDEO = { w: W, h: H, duration: DUR }; window.seek = seek; seek(0);
+}
+const isRender = location.search.includes("render");
+if (isRender) { document.getElementById("controls").remove(); }
+else {
+  const fit = () => { const s = Math.min(innerWidth / W, (innerHeight - 52) / H); stage.style.transform = `scale(${s})`; }; fit(); addEventListener("resize", fit);
+  let buf, ac, src, startAt = 0, offset = 0, playing = false;
+  const pp = document.getElementById("pp"), sc = document.getElementById("scrub"), tc = document.getElementById("tc");
+  async function play() { ac ??= new AudioContext(); if (!buf) { pp.textContent = "rendering audio…"; const off = new OfflineAudioContext(2, Math.ceil(48000 * DUR), 48000); await buildAudio(off); buf = await off.startRendering(); } src = ac.createBufferSource(); src.buffer = buf; src.connect(ac.destination); src.start(0, offset % DUR); startAt = ac.currentTime; playing = true; pp.textContent = "pause"; }
+  function pause() { if (!playing) return; offset += ac.currentTime - startAt; src.stop(); playing = false; pp.textContent = "play"; }
+  const now = () => playing ? (offset + ac.currentTime - startAt) % DUR : offset;
+  pp.onclick = () => playing ? pause() : play();
+  sc.oninput = () => { const was = playing; pause(); offset = sc.value / 1000 * DUR; if (was) play(); };
+  (function loop() { if (window.seek) { const t = now(); seek(t); sc.value = t / DUR * 1000; tc.textContent = t.toFixed(1); } requestAnimationFrame(loop); })();
+}
+ready();
+</script></body></html>

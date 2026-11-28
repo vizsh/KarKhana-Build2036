@@ -1,0 +1,192 @@
+{
+ "generatedAt": "2026-11-28",
+ "command": "npx tsx scripts/eval-accuracy.ts",
+ "suites": [
+  {
+   "name": "Matched speed, load range and feed",
+   "runs": 180,
+   "correct": 179,
+   "accuracy": 0.9944444444444445,
+   "falseAlarms": 1,
+   "missed": 0,
+   "confusion": {
+    "healthy": {
+     "healthy": 59,
+     "bearing": 1
+    },
+    "bearing": {
+     "bearing": 60
+    },
+    "backlash": {
+     "backlash": 60
+    }
+   },
+   "msPerRun": 167.7392383333333
+  },
+  {
+   "name": "Feed varied ±20%",
+   "runs": 180,
+   "correct": 176,
+   "accuracy": 0.9777777777777777,
+   "falseAlarms": 4,
+   "missed": 0,
+   "confusion": {
+    "healthy": {
+     "healthy": 56,
+     "bearing": 4
+    },
+    "bearing": {
+     "bearing": 60
+    },
+    "backlash": {
+     "backlash": 60
+    }
+   },
+   "msPerRun": 160.0765155555559
+  },
+  {
+   "name": "Stricter: healthy backlash drifts 4–8 µm",
+   "runs": 180,
+   "correct": 156,
+   "accuracy": 0.8666666666666667,
+   "falseAlarms": 24,
+   "missed": 0,
+   "confusion": {
+    "healthy": {
+     "healthy": 36,
+     "backlash": 24
+    },
+    "bearing": {
+     "bearing": 60
+    },
+    "backlash": {
+     "backlash": 60
+    }
+   },
+   "msPerRun": 92.295887222223
+  }
+ ],
+ "sweep": [
+  {
+   "wear": 0,
+   "detected": 0,
+   "of": 20
+  },
+  {
+   "wear": 0.05,
+   "detected": 0,
+   "of": 20
+  },
+  {
+   "wear": 0.1,
+   "detected": 20,
+   "of": 20
+  },
+  {
+   "wear": 0.15,
+   "detected": 20,
+   "of": 20
+  },
+  {
+   "wear": 0.2,
+   "detected": 20,
+   "of": 20
+  },
+  {
+   "wear": 0.25,
+   "detected": 20,
+   "of": 20
+  },
+  {
+   "wear": 0.3,
+   "detected": 20,
+   "of": 20
+  },
+  {
+   "wear": 0.35,
+   "detected": 20,
+   "of": 20
+  },
+  {
+   "wear": 0.4,
+   "detected": 20,
+   "of": 20
+  },
+  {
+   "wear": 0.45,
+   "detected": 20,
+   "of": 20
+  },
+  {
+   "wear": 0.5,
+   "detected": 20,
+   "of": 20
+  }
+ ],
+ "early": {
+  "wear": 0.1,
+  "tag": "inspect",
+  "strength": 0.6395129176300594,
+  "zEnvelope": 17.410530299789635,
+  "zKurtosis": 3.6473339955815893,
+  "zRms": 1.5928513109846367
+ },
+ "cwru": [
+  {
+   "file": "cwru-normal-0hp",
+   "condition": "Normal baseline, 0 hp load, ~1797 rpm",
+   "bpfo": 107.3,
+   "ratios": [
+    2.07,
+    2.75,
+    1.69,
+    2.41,
+    2.71,
+    2.44,
+    1.74
+   ]
+  },
+  {
+   "file": "cwru-or007-0hp",
+   "condition": "Outer race fault 0.007 in at 6 o'clock, drive end, 0 hp, ~1797 rpm",
+   "bpfo": 107.3,
+   "ratios": [
+    46.8,
+    44.27,
+    44.44,
+    46.14,
+    38.57,
+    49.94,
+    44.72
+   ]
+  }
+ ],
+ "cwruThreshold": 6,
+ "oee": [
+  {
+   "id": "cnc-01",
+   "name": "CNC-01",
+   "agreement": 0.9043
+  },
+  {
+   "id": "cnc-02",
+   "name": "CNC-02",
+   "agreement": 0.9247
+  },
+  {
+   "id": "cnc-03",
+   "name": "CNC-03",
+   "agreement": 0.9243
+  },
+  {
+   "id": "cnc-04",
+   "name": "CNC-04",
+   "agreement": 0.9129
+  },
+  {
+   "id": "lathe-05",
+   "name": "LATHE-05",
+   "agreement": 0.9524
+  }
+ ]
+}

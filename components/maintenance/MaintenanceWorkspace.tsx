@@ -6,6 +6,8 @@ import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { FloppyDisk, X, Clock, Wrench, CheckCircle } from "@phosphor-icons/react";
 import { useKarkhana } from "@/lib/store";
 import { usePlan } from "@/lib/approval";
+import { OwnerGate } from "@/components/shell/RoleGate";
+import { WhatsAppAlert } from "@/components/whatsapp/WhatsAppAlert";
 import { useAnalysis, useDecision, useMachineTag } from "@/lib/useAnalysis";
 import { PARTS, QUOTES, inr, type DecisionInputs } from "@/lib/engine/decision";
 import { componentLabel } from "@/lib/components";
@@ -38,7 +40,7 @@ export function MaintenanceWorkspace() {
   const [finding, setFinding] = useState("");
   const [query, setQuery] = useState("");
 
-  const { top, active, last, actionable, draft, partsTotal, approve: approvePlan, reject, defer, torn } = usePlan(purchase);
+  const { top, active, last, actionable, canApprove, draft, partsTotal, approve: approvePlan, reject, defer, torn } = usePlan(purchase);
   const approve = () => approvePlan("desk");
 
   const parts = useMemo(() => PARTS.filter((p) => p.fits.includes(top.componentId) && (!query || p.name.toLowerCase().includes(query.toLowerCase()) || p.partNo.toLowerCase().includes(query.toLowerCase()))), [top.componentId, query]);
@@ -253,19 +255,21 @@ export function MaintenanceWorkspace() {
                   <input type="checkbox" checked={purchase} onChange={(e) => setPurchase(e.target.checked)} className="accent-[var(--signal)]" />
                   Draft a purchase request for the parts
                 </label>
+                <OwnerGate />
+                <WhatsAppAlert workOrder={draft} />
                 <button
                   type="button"
-                  disabled={!actionable}
+                  disabled={!actionable || !canApprove}
                   onClick={approve}
                   className="mat-aluminium engraved h-11 w-full rounded-[2px] font-display text-[15px] font-semibold uppercase tracking-[0.08em] disabled:opacity-50"
                 >
                   Approve plan
                 </button>
                 <div className="grid grid-cols-2 gap-2">
-                  <GhostButton onClick={defer} disabled={!actionable}>
+                  <GhostButton onClick={defer} disabled={!actionable || !canApprove}>
                     <Clock size={14} /> Defer
                   </GhostButton>
-                  <GhostButton onClick={reject} disabled={!actionable}>
+                  <GhostButton onClick={reject} disabled={!actionable || !canApprove}>
                     <X size={14} /> Reject
                   </GhostButton>
                 </div>
