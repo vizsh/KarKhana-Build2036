@@ -1,0 +1,41 @@
+# 10. Changelog and roadmap
+
+## Changelog
+
+### Session 4: state-of-the-art redesign (branch `feat/state-of-the-art`)
+- **Phase 0:** before-baseline screenshots (`docs/context/screenshots/before/`), the screenshot sweep (`shots/`) and the UI audit ([09-ui-audit.md](09-ui-audit.md)).
+- **Phase 1:** these context documents and the README "Start here" section.
+- Later phases are appended below as they land.
+
+### Session 3 (commit 4f274ee)
+- Landing page at `/` with a scroll-driven 3D story, live engine lab, cost dial, rooftop sun and tool index; the floor moved to `/floor`.
+- Backend:
+  - `lib/server/db.ts`: the plant store (Postgres or memory).
+  - `/api/sync`, `/api/telemetry` (server-side DSP) and `/api/health`.
+  - `lib/sync.ts`: outbox and polling sync across devices.
+- `/live` (oscilloscope, plant strips, device ingest), `/flow` (discrete-event line model) and the Ctrl K command palette.
+- Fixes:
+  - A fractional cycle time froze the line model.
+  - A negative first-frame rAF delta crashed `/flow`.
+
+### Session 2 (commit a747eab)
+- `/owner` phone approval view (EN/हिं) with cross-tab sync, and `lib/approval.ts` shared with the desk.
+- The experimental time-to-alarm band (`lib/engine/prognosis.ts`), compared with the planned window.
+- The phone accelerometer source in Signals (`PhoneRecorder`, `lib/phone.ts`).
+- Planned windows corrected to real Sundays (6, 13 and 20 Dec 2026).
+
+### Session 1 (commit 3546ca3)
+- The initial prototype: plant floor, CNC-04 twin, signals, diagnosis, maintenance, Growth Lab, energy, onboarding, import, vision, Playwright tests and engine checks.
+
+## Known issues
+- Sync is polling (2.5 s), not push. There are no user accounts or authentication; anyone with the URL can approve or reset.
+- Server memory storage can reset on serverless instance recycling unless `DATABASE_URL` is set.
+- Fault scoring thresholds are engineering judgement on simulated data; they have not been validated on field failures.
+- The 3D models are procedural and proportioned like real machines, but are not CAD-accurate.
+
+## Roadmap (next)
+1. Finish this session's phases: the high-end 3D kit, the landing rebuild, the twins with new machines and scenarios, the plant rebuild, the agent feed and incident walkthrough.
+2. Push updates (Server-Sent Events) instead of polling, once the hosting supports long-lived responses.
+3. Authentication and roles (owner, supervisor, technician) before any real pilot.
+4. A real device pilot: an ESP32 with an accelerometer and current clamp posting to `/api/telemetry`, with a per-machine baseline learned from the first week.
+5. Field validation with 2 to 3 MSME owners in Indore or Pithampur, and real quotes on the landing page.

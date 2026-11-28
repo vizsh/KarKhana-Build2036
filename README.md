@@ -4,6 +4,10 @@ Industrial intelligence for factories that cannot afford to operate blind. This 
 
 **Everything runs without an LLM key, physical sensors, a PLC, a paid API or a live supplier.** Simulated values are labelled **Simulated** wherever they appear. Every value carries one of four provenance marks: Observed, Calculated, Inferred, Simulated.
 
+## Start here
+
+New to the codebase, or picking it up in a fresh session? Read [docs/context/00-INDEX.md](docs/context/00-INDEX.md). It links the overview, features, tech stack, architecture (with diagrams), frontend, backend and data, digital twins, setup and deploy, UI audit, and changelog and roadmap, in reading order.
+
 ## Run it
 
 ```bash
