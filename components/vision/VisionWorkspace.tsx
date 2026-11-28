@@ -1,0 +1,206 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import clsx from "clsx";
+import { UploadSimple } from "@phosphor-icons/react";
+import { SIZE, compareToReference, drawFlange, localAnomaly, type Defect, type InspectionResult } from "@/lib/vision";
+import { Keys, PanelHead } from "@/components/ui/controls";
+import { ProvenanceMark } from "@/components/world/Marks";
+
+type Sample = { id: string; label: string; defect: Defect };
+const SAMPLES: Sample[] = [
+  { id: "ok", label: "Part 0411", defect: "none" },
+  { id: "scratch", label: "Part 0412", defect: "scratch" },
+  { id: "pit", label: "Part 0413", defect: "pit" },
+  { id: "burr", label: "Part 0414", defect: "burr" },
+];
+
+type HistoryRow = { at: number; name: string; category: string; verdict: string; score: number; method: string };
+
+function imageDataFromDraw(defect: Defect, seed: number) {
+  const c = document.createElement("canvas");
+  c.width = c.height = SIZE;
+  const g = c.getContext("2d")!;
+  drawFlange(g, defect, seed);
+  return { data: g.getImageData(0, 0, SIZE, SIZE), url: c.toDataURL() };
+}
+
+export function VisionWorkspace() {
+  const [category, setCategory] = useState<"flange" | "upload">("flange");
+  const [sampleId, setSampleId] = useState("scratch");
+  const [upload, setUpload] = useState<{ name: string; data: ImageData; url: string } | null>(null);
+  const [result, setResult] = useState<InspectionResult | null>(null);
+  const [current, setCurrent] = useState<{ url: string; name: string } | null>(null);
+  const [overlay, setOverlay] = useState(true);
+  const [history, setHistory] = useState<HistoryRow[]>([]);
+  const heat = useRef<HTMLCanvasElement>(null);
+
+  const inspect = () => {
+    if (category === "flange") {
+      const s = SAMPLES.find((x) => x.id === sampleId)!;
+      const test = imageDataFromDraw(s.defect, 3);
+      const ref = imageDataFromDraw("none", 3);
+      const r = compareToReference(test.data, ref.data);
+      setResult(r);
+      setCurrent({ url: test.url, name: s.label });
+      setHistory((h) => [{ at: Date.now(), name: s.label, category: "Turned flange (synthetic)", verdict: r.verdict, score: r.score, method: "reference" }, ...h].slice(0, 12));
+    } else if (upload) {
+      const r = localAnomaly(upload.data);
+      setResult(r);
+      setCurrent({ url: upload.url, name: upload.name });
+      setHistory((h) => [{ at: Date.now(), name: upload.name, category: "Uploaded image", verdict: r.verdict, score: r.score, method: "local" }, ...h].slice(0, 12));
+    }
+  };
+
+  useEffect(() => {
+    const c = heat.current;
+    if (!c || !result) return;
+    const g = c.getContext("2d")!;
+    const img = g.createImageData(SIZE, SIZE);
+    for (let i = 0; i < result.map.length; i++) {
+      const v = result.map[i];
+      const a = Math.max(0, (v - result.threshold * 0.5) / (1 - result.threshold * 0.5));
+      img.data[i * 4] = 219;
+      img.data[i * 4 + 1] = 141 - 60 * a;
+      img.data[i * 4 + 2] = 105 - 50 * a;
+      img.data[i * 4 + 3] = Math.min(220, a * 320);
+    }
+    g.putImageData(img, 0, 0);
+  }, [result]);
+
+  const onFile = (f: File) => {
+    const url = URL.createObjectURL(f);
+    const im = new Image();
+    im.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = c.height = SIZE;
+      const g = c.getContext("2d")!;
+      const s = Math.max(SIZE / im.width, SIZE / im.height);
+      g.drawImage(im, (SIZE - im.width * s) / 2, (SIZE - im.height * s) / 2, im.width * s, im.height * s);
+      setUpload({ name: f.name, data: g.getImageData(0, 0, SIZE, SIZE), url: c.toDataURL() });
+      setResult(null);
+      setCurrent({ url: c.toDataURL(), name: f.name });
+    };
+    im.src = url;
+  };
+
+  return (
+    <div className="mx-auto w-full max-w-[1400px] px-4 py-6 md:px-8">
+      <header className="max-w-[80ch]">
+        <h1 className="font-display text-[34px] font-semibold leading-none text-fg md:text-[42px]">Visual inspection</h1>
+        <p className="mt-2 text-[14.5px] leading-relaxed text-fg-dim">
+          A screening step at the end of the line. This prototype uses classical image comparison computed in your browser, not a trained defect model; it shows where a part differs, and a person decides.
+        </p>
+      </header>
+
+      <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="flex flex-col gap-6">
+          <div className="flex flex-wrap items-center gap-3">
+            <Keys label="Category" size="sm" value={category} onChange={(c) => { setCategory(c); setResult(null); setCurrent(null); }} options={[{ value: "flange", label: "Turned flange" }, { value: "upload", label: "Your image" }]} />
+            {category === "flange" ? (
+              <Keys label="Sample part" size="sm" value={sampleId} onChange={(v) => { setSampleId(v); setResult(null); setCurrent(null); }} options={SAMPLES.map((s) => ({ value: s.id, label: s.label }))} />
+            ) : (
+              <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[2px] border border-[var(--rule)] px-3 font-display text-[12.5px] font-semibold uppercase tracking-[0.06em] text-fg hover:bg-graphite-3">
+                <UploadSimple size={14} /> Choose image
+                <input type="file" accept="image/*" className="sr-only" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
+              </label>
+            )}
+            <button type="button" onClick={inspect} disabled={category === "upload" && !upload} className="mat-aluminium engraved h-9 rounded-[2px] px-4 font-display text-[13.5px] font-semibold uppercase tracking-[0.08em] disabled:opacity-40">
+              Inspect
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <figure>
+              <figcaption className="mb-1.5 flex items-center justify-between font-mono text-[10.5px] text-fg-dim">
+                <span>{current?.name ?? (category === "flange" ? "Select Inspect to image the part" : "No image yet")}</span>
+                <label className="flex items-center gap-1.5">
+                  <input type="checkbox" checked={overlay} onChange={(e) => setOverlay(e.target.checked)} className="accent-[var(--signal)]" /> heatmap
+                </label>
+              </figcaption>
+              <div className="relative aspect-square w-full max-w-[420px] overflow-hidden bg-[#1b1f20]">
+                {current && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={current.url} alt={`Inspection image of ${current.name}`} className="absolute inset-0 h-full w-full" />
+                )}
+                <canvas ref={heat} width={SIZE} height={SIZE} className={clsx("absolute inset-0 h-full w-full mix-blend-screen transition-opacity", overlay && result ? "opacity-100" : "opacity-0")} aria-hidden />
+                {result?.box && (
+                  <div
+                    className="absolute border-2 border-[var(--signal)]"
+                    style={{ left: `${(result.box[0] / SIZE) * 100 - 2}%`, top: `${(result.box[1] / SIZE) * 100 - 2}%`, width: `${((result.box[2] - result.box[0]) / SIZE) * 100 + 4}%`, height: `${((result.box[3] - result.box[1]) / SIZE) * 100 + 4}%` }}
+                    aria-label="Suspected defect region"
+                  />
+                )}
+              </div>
+            </figure>
+            <div className="flex flex-col gap-4">
+              {category === "flange" && (
+                <figure>
+                  <figcaption className="mb-1.5 font-mono text-[10.5px] text-fg-dim">Golden reference</figcaption>
+                  <RefImage />
+                </figure>
+              )}
+              {result && (
+                <div className={clsx("px-4 py-3", result.verdict === "pass" ? "instrument" : "mat-paper text-ink")}>
+                  <div className="flex items-baseline justify-between">
+                    <span className={clsx("font-display text-[22px] font-bold uppercase tracking-[0.04em]", result.verdict === "pass" ? "text-ok" : "")}>{result.verdict === "pass" ? "Pass" : result.verdict === "review" ? "Review" : "Reject"}</span>
+                    <span className="font-mono text-[11px]">score {result.score.toFixed(3)}</span>
+                  </div>
+                  <p className={clsx("mt-1 text-[13px] leading-snug", result.verdict === "pass" ? "text-fg-dim" : "")}>
+                    {result.box ? `Deviation over ${result.areaPct.toFixed(2)}% of the image, boxed. A person should confirm before scrapping.` : "No region exceeds the threshold."}
+                  </p>
+                  <p className={clsx("mt-1 font-mono text-[10px]", result.verdict === "pass" ? "text-fg-faint" : "text-ink-soft")}>
+                    {result.method}. Threshold {result.threshold}.
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <aside className="flex flex-col gap-6">
+          <div>
+            <PanelHead aside={<ProvenanceMark kind="calculated" />}>Method and limits</PanelHead>
+            <ul className="mt-2 flex flex-col gap-1.5 text-[13px] leading-snug text-fg-dim">
+              <li>Sample parts are synthetic renderings of a turned flange, drawn in the browser; defects are drawn on purpose.</li>
+              <li>With a golden reference, the result is a smoothed pixel difference. It needs fixed lighting and fixturing to work on real parts.</li>
+              <li>For your own images there is no reference, so a local-contrast method flags scratches and pits but also reacts to texture and edges.</li>
+              <li>A production system would use a model trained on good parts (for example PatchCore on MVTec AD-style data). That is not integrated here.</li>
+            </ul>
+          </div>
+          <div className="border-t border-[var(--rule)] pt-4">
+            <PanelHead>Inspection history</PanelHead>
+            {history.length === 0 ? (
+              <p className="mt-2 text-[13px] text-fg-faint">No inspections yet in this session.</p>
+            ) : (
+              <ol className="mt-2 flex flex-col">
+                {history.map((h, i) => (
+                  <li key={h.at + i} className="grid grid-cols-[1fr_auto] gap-2 border-t border-[var(--rule)] py-2 text-[13px]">
+                    <span className="text-fg">
+                      {h.name} <span className="text-fg-faint">({h.category})</span>
+                    </span>
+                    <span className={clsx("font-mono text-[11.5px] uppercase", h.verdict === "pass" ? "text-ok" : h.verdict === "review" ? "text-inspect" : "text-stop")}>{h.verdict}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function RefImage() {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setUrl(imageDataFromDraw("none", 3).url);
+  }, []);
+  return url ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={url} alt="Golden reference flange" className="aspect-square w-full max-w-[220px]" />
+  ) : (
+    <div className="aspect-square w-full max-w-[220px] bg-[#1b1f20]" />
+  );
+}

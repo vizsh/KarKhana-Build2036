@@ -1,0 +1,42 @@
+/* Engine sanity checks. Run: npx tsx scripts/engine-check.ts */
+import assert from "node:assert/strict";
+import { amplitudeNear, amplitudeSpectrum, bearingFrequencies, timeFeatures } from "../lib/engine/dsp";
+import { analyze } from "../lib/engine/analyze";
+import { DEGRADED, NORMAL, simulateAxis, simulateSpindle } from "../lib/engine/sim";
+
+// 1. FFT: a 120 Hz sine of amplitude 0.5 sampled at 12.8 kHz
+const fs = 12800;
+const N = 16384;
+const x = Array.from({ length: N }, (_, i) => 0.5 * Math.sin((2 * Math.PI * 120 * i) / fs));
+const spec = amplitudeSpectrum(x, fs);
+const pk = amplitudeNear(spec, 120, 2);
+assert.ok(Math.abs(pk.freq - 120) < spec.df, `peak at ${pk.freq}`);
+assert.ok(Math.abs(pk.amp - 0.5) < 0.03, `amplitude ${pk.amp}`);
+console.log("FFT ok:", pk.freq.toFixed(2), "Hz", pk.amp.toFixed(4));
+
+// 2. RMS of a sine = A / sqrt(2); kurtosis of a sine = 1.5
+const tf = timeFeatures(x);
+assert.ok(Math.abs(tf.rms - 0.5 / Math.SQRT2) < 1e-3);
+assert.ok(Math.abs(tf.kurtosis - 1.5) < 0.01);
+console.log("features ok: rms", tf.rms.toFixed(4), "kurtosis", tf.kurtosis.toFixed(3));
+
+// 3. CWRU 6205 BPFO at 1797 rpm should be ~107.4 Hz (published value 3.585 x fr)
+const bf = bearingFrequencies(1797 / 60, 9, 0.3126, 1.537, 0);
+assert.ok(Math.abs(bf.bpfo - 107.4) < 0.5, `bpfo ${bf.bpfo}`);
+console.log("BPFO ok:", bf.bpfo.toFixed(2), "Hz");
+
+// 4. Scenario: normal vs degraded
+for (const [name, p] of [["normal", NORMAL], ["degraded", DEGRADED]] as const) {
+  const t0 = performance.now();
+  const a = analyze(p, simulateSpindle(p), simulateAxis(p));
+  const ms = performance.now() - t0;
+  console.log(
+    `\n${name} (${ms.toFixed(0)} ms) tag=${a.tag} state=${a.state} quality=${a.quality.verdict}`,
+    `\n  bpfoEnv ${a.sf.bpfoEnv.toFixed(4)} z=${a.z.bpfoEnv.toFixed(1)}  kurt ${a.sf.kurtosis.toFixed(2)} z=${a.z.kurtosis.toFixed(1)}  rms ${a.sf.rms.toFixed(3)}`,
+    `\n  lostMotion ${a.af.lostMotionUm.toFixed(1)} um z=${a.z.lostMotionUm.toFixed(1)}  revVib ${a.af.reversalVibG.toFixed(3)}`,
+  );
+  for (const h of a.hypotheses) console.log(`  ${h.strength.toFixed(2)} ${h.confidence.padEnd(6)} ${h.fault}`);
+  if (name === "normal") assert.equal(a.tag, "ok");
+  else assert.notEqual(a.tag, "ok");
+}
+console.log("\nall checks passed");

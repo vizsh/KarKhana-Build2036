@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // vendored third-party build output
+    "public/vendor/**",
+    "scripts/.raw/**",
   ]),
 ]);
 
