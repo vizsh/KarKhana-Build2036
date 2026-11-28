@@ -220,3 +220,23 @@ test("grouped navigation opens and routes", async ({ page }) => {
   await page.getByRole("menuitem", { name: /Digital twins/ }).click();
   await expect(page).toHaveURL(/\/twins\/cnc-04$/);
 });
+
+test("shift briefing writes English and Hindi from live values", async ({ page }) => {
+  await page.goto("/diagnosis");
+  await page.getByRole("button", { name: "Agent activity" }).click();
+  await page.getByRole("button", { name: "Play the shift briefing" }).click();
+  await expect(page.getByText(/Here is the shift briefing for Demo Plant 01/)).toBeVisible();
+  await expect(page.getByText(/compressor is loaded \d+ percent/)).toBeVisible();
+  await page.getByRole("button", { name: "Stop the briefing" }).click().catch(() => undefined);
+  await page.getByRole("button", { name: "हिं" }).click();
+  await page.getByRole("button", { name: "Play the shift briefing" }).click();
+  await expect(page.getByText(/डेमो प्लांट 01 की शिफ्ट रिपोर्ट/)).toBeVisible();
+});
+
+test("diagnosis shows the 3D spectral waterfall and energy flows animate", async ({ page }) => {
+  await page.goto("/diagnosis");
+  await expect(page.getByRole("img", { name: /3D waterfall of envelope spectra/ })).toBeVisible({ timeout: 30000 });
+  await page.goto("/energy");
+  const particles = page.locator("svg[aria-label^='Energy flow'] animateMotion");
+  expect(await particles.count()).toBeGreaterThan(10);
+});

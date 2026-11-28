@@ -44,6 +44,18 @@
   - Every gate passes: `tsc`, `eslint`, `npm run check:engine` (twins: 4 machines, 13 scenarios), `next build`, Playwright with 20 passing.
   - After screenshots captured. The 3D pages are shot standalone, because a long sequential sweep under software WebGL can starve later canvases.
 
+### Session 5: README, ideation and showcase elements
+- Opened [vizsh/KarKhana-Build2036#1](https://github.com/vizsh/KarKhana-Build2036/pull/1) from `feat/state-of-the-art` into `main`.
+- The README was rewritten:
+  - the problem and India context, with sources
+  - who it is for and what it does
+  - how the AI solves it (signal intelligence, explainable diagnosis, prognosis, decision intelligence, agents without LLM hallucination, twins, OCR and vision)
+  - why it matters for India in 2036
+  - an illustrated tour, real vs simulated, architecture, APIs, datasets and assets
+- Added [11-ideation.md](11-ideation.md): how the showcase layer evolves (A1 to A9) and features beyond predictive maintenance (B1 to B18), prioritised.
+- Built A1, the 3D spectral waterfall; A2, the flowing energy Sankey; and A3, the spoken shift briefing.
+- There are 22 Playwright tests.
+
 ### Session 3 (commit 4f274ee)
 - Landing page at `/` with a scroll-driven 3D story, live engine lab, cost dial, rooftop sun and tool index; the floor moved to `/floor`.
 - Backend:

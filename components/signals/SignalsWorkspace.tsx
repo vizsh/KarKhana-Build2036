@@ -20,6 +20,9 @@ import { Spectrogram } from "@/components/charts/Spectrogram";
 import { TrendChart } from "@/components/charts/TrendChart";
 import { ProvenanceMark } from "@/components/world/Marks";
 import { PhoneRecorder } from "./PhoneRecorder";
+import dynamic from "next/dynamic";
+
+const Waterfall3D = dynamic(() => import("@/components/charts/Waterfall3D").then((m) => m.Waterfall3D), { ssr: false });
 
 type Source = "sim" | "cwru-normal-0hp" | "cwru-or007-0hp" | "imported";
 
@@ -259,6 +262,9 @@ export function SignalsWorkspace() {
               height={190}
               title="Each day is a separate simulated recording; the shaded band is the healthy baseline envelope."
             />
+            <div className="mt-4">
+              <Waterfall3D params={params} height={320} />
+            </div>
           </div>
         )}
       </main>

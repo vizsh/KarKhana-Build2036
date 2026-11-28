@@ -17,6 +17,12 @@ import { Plate } from "@/components/world/Plate";
 import { AgentTimeline } from "./AgentTimeline";
 import { PrognosisBand } from "./PrognosisBand";
 import { Walkthrough } from "./Walkthrough";
+import dynamic from "next/dynamic";
+
+const Waterfall3D = dynamic(() => import("@/components/charts/Waterfall3D").then((m) => m.Waterfall3D), {
+  ssr: false,
+  loading: () => <div className="grid h-[360px] place-items-center rounded-[14px] border border-white/[0.07] font-mono text-[11px] uppercase tracking-[0.1em] text-fg-faint">Computing 30 days of spectra</div>,
+});
 import { plannedWindow } from "@/lib/approval";
 
 function zText(z: number) {
@@ -123,6 +129,11 @@ export function DiagnosisWorkspace() {
           </div>
 
           <PrognosisBand params={params} slot={top.strength >= 0.4 ? slot : undefined} />
+
+          <section aria-labelledby="wf-h" className="flex flex-col gap-3">
+            <h2 id="wf-h" className="font-headline text-[22px] font-semibold tracking-[-0.02em] text-fg">How the fault grew, day by day</h2>
+            <Waterfall3D params={params} />
+          </section>
 
           {analysis.hypotheses
             .filter((h) => h.id !== "h-sensor" || h.strength >= 0.3)

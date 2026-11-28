@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { energyModel } from "@/lib/energy";
 import { inr } from "@/lib/engine/decision";
@@ -128,45 +129,73 @@ export function EnergyWorkspace() {
 }
 
 function Sankey({ nodes, links }: { nodes: Node[]; links: Link_[] }) {
+  const reduce = useReducedMotion();
   const W = 900;
   const H = 420;
   const colX = [40, W / 2 - 60, W - 240];
   const nodeW = 14;
   const gap = 26;
-  const pos = new Map<string, { x: number; y: number; h: number; inY: number; outY: number }>();
   const maxCol = Math.max(...[0, 1, 2].map((c) => nodes.filter((n) => n.col === c).reduce((s, n) => s + n.value, 0)));
   const k = (H - 40 - gap * 3) / (maxCol || 1);
+  // layout: node boxes, then link paths with their stacked offsets
+  const pos = new Map<string, { x: number; y: number; h: number }>();
   for (const c of [0, 1, 2]) {
     const ns = nodes.filter((n) => n.col === c);
     const tot = ns.reduce((s, n) => s + n.value * k, 0) + gap * (ns.length - 1);
     let y = (H - tot) / 2;
     for (const n of ns) {
       const h = Math.max(2, n.value * k);
-      pos.set(n.id, { x: colX[c], y, h, inY: y, outY: y });
+      pos.set(n.id, { x: colX[c], y, h });
       y += h + gap;
     }
   }
+  const outY = new Map<string, number>([...pos].map(([id, p]) => [id, p.y]));
+  const inY = new Map<string, number>([...pos].map(([id, p]) => [id, p.y]));
+  const paths = links.map((l) => {
+    const a = pos.get(l.from)!;
+    const b = pos.get(l.to)!;
+    const w = Math.max(1, l.value * k);
+    const y0 = (outY.get(l.from) ?? a.y) + w / 2;
+    const y1 = (inY.get(l.to) ?? b.y) + w / 2;
+    outY.set(l.from, (outY.get(l.from) ?? a.y) + w);
+    inY.set(l.to, (inY.get(l.to) ?? b.y) + w);
+    const x0 = a.x + nodeW;
+    const x1 = b.x;
+    const mx = (x0 + x1) / 2;
+    const loss = l.to === "idle" || l.to === "offhour";
+    return { d: `M${x0} ${y0} C${mx} ${y0} ${mx} ${y1} ${x1} ${y1}`, w, color: l.color, loss, value: l.value };
+  });
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Energy flow diagram">
-      {links.map((l, i) => {
-        const a = pos.get(l.from)!;
-        const b = pos.get(l.to)!;
-        const w = Math.max(1, l.value * k);
-        const y0 = a.outY + w / 2;
-        const y1 = b.inY + w / 2;
-        a.outY += w;
-        b.inY += w;
-        const x0 = a.x + nodeW;
-        const x1 = b.x;
-        const mx = (x0 + x1) / 2;
-        return <path key={i} d={`M${x0} ${y0} C${mx} ${y0} ${mx} ${y1} ${x1} ${y1}`} stroke={l.color} strokeWidth={w} fill="none" />;
-      })}
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Energy flow diagram with moving particles proportional to power">
+      {paths.map((p, i) => (
+        <path key={i} id={`flow-${i}`} d={p.d} stroke={p.color} strokeWidth={p.w} fill="none" />
+      ))}
+      {!reduce &&
+        paths.map((p, i) => {
+          // particle count proportional to energy; speed fixed so density reads as power
+          const n = Math.max(1, Math.min(18, Math.round(p.w / 5)));
+          const dur = p.loss ? 3.2 : 4.2;
+          return (
+            <g key={`p${i}`}>
+              {Array.from({ length: n }, (_, j) => {
+                const spread = ((j * 7919) % 100) / 100 - 0.5;
+                return (
+                  <circle key={j} r={p.loss ? 2.4 : 1.9} cy={spread * p.w * 0.8} fill={p.loss ? "#ffb07a" : "#e8f6f1"} opacity={p.loss ? 0.95 : 0.7}>
+                    <animateMotion dur={`${dur}s`} begin={`${(-j * dur) / n}s`} repeatCount="indefinite">
+                      <mpath href={`#flow-${i}`} />
+                    </animateMotion>
+                  </circle>
+                );
+              })}
+            </g>
+          );
+        })}
       {nodes.map((n) => {
         const p = pos.get(n.id)!;
         return (
           <g key={n.id}>
-            <rect x={p.x} y={p.y} width={nodeW} height={p.h} fill={n.color} />
-            <text x={p.x + nodeW + 8} y={p.y + p.h / 2 - 3} fill="#e5e1d4" fontSize="13" fontFamily="var(--font-barlow)">
+            <rect x={p.x} y={p.y} width={nodeW} height={p.h} rx={2} fill={n.color} />
+            <text x={p.x + nodeW + 8} y={p.y + p.h / 2 - 3} fill="#e5e1d4" fontSize="13" fontFamily="var(--font-geist)">
               {n.label}
             </text>
             <text x={p.x + nodeW + 8} y={p.y + p.h / 2 + 12} fill="#a8a69d" fontSize="11" fontFamily="var(--font-geist-mono)">

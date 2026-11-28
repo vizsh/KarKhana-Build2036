@@ -10,6 +10,7 @@ import { useAnalysis, useDecision } from "@/lib/useAnalysis";
 import { useKarkhana } from "@/lib/store";
 import { nextReport, useFeed, type AgentLevel } from "@/lib/agents/feed";
 import { ProvenanceMark } from "@/components/world/Marks";
+import { Briefing } from "./Briefing";
 
 const TONE: Record<AgentLevel, string> = { info: "#7fd6c4", watch: "#ffb21e", act: "#ff6b55" };
 const ago = (t: number, now: number) => {
@@ -94,6 +95,7 @@ export function AgentFeed() {
               <X size={15} />
             </button>
           </div>
+          <Briefing />
           <div role="tablist" aria-label="Feed" className="flex gap-1 border-b border-white/10 px-3 py-2">
             {(
               [

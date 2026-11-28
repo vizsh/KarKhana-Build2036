@@ -27,7 +27,7 @@ export const useFeed = create<FeedState>((set) => ({
 export const PLANT_CYCLE_S = 600;
 export const plantU = (now: number) => ((now / 1000) % PLANT_CYCLE_S) / PLANT_CYCLE_S;
 
-function frameOf(twinId: string, now: number) {
+export function frameOf(twinId: string, now: number) {
   const t = twinById(twinId);
   const sc = t?.scenarios[0];
   return sc ? sc.frame(plantU(now)) : null;

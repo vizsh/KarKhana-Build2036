@@ -16,6 +16,7 @@ Start here. These documents let a new engineer, or a fresh AI session with no hi
 | 08 | [08-setup-and-deploy.md](08-setup-and-deploy.md) | Install, environment variable names, run, test, build, deploy. |
 | 09 | [09-ui-audit.md](09-ui-audit.md) | The UI audit from the redesign, with before screenshots and the redesign plan. |
 | 10 | [10-changelog-and-roadmap.md](10-changelog-and-roadmap.md) | What changed per session, known issues, and what to build next. |
+| 11 | [11-ideation.md](11-ideation.md) | Where the product goes beyond predictive maintenance, and how the showcase layer evolves; what is built, next and later. |
 
 Related files outside this folder:
 - `README.md`: the short public readme, with the dataset registry and the real-vs-simulated table.
@@ -31,7 +32,7 @@ Related files outside this folder:
   - Owner phone view, live console with a device ingest API, line-flow simulator, energy, Growth Lab (rooftop solar on OpenStreetMap), machine onboarding with OCR, data import and visual inspection.
   - Command palette (Ctrl K).
 - **Backend:** `/api/sync`, `/api/telemetry` and `/api/health`, on Postgres when `DATABASE_URL` is set and server memory otherwise. Cross-device sync works through polling.
-- **Quality gates:** `npx tsc --noEmit`, `npx eslint app components lib tests`, `npm run check:engine`, `npm run build`, `npm test` (Playwright, 20 tests).
+- **Quality gates:** `npx tsc --noEmit`, `npx eslint app components lib tests`, `npm run check:engine`, `npm run build`, `npm test` (Playwright, 22 tests).
 - **This session (state-of-the-art redesign) delivered:**
   - A GSAP scroll-story landing page.
   - Four high-detail digital twins with 13 failure scenarios at `/twins/[machine]`.
