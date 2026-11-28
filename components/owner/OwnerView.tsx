@@ -11,6 +11,7 @@ import { componentLabel } from "@/lib/components";
 import { Plate } from "@/components/world/Plate";
 import { ProvenanceMark, KeyButton } from "@/components/world/Marks";
 import { TearTag } from "@/components/maintenance/TearTag";
+import { SyncBadge } from "@/components/shell/SyncBadge";
 import { wearTrend } from "@/lib/engine/trend";
 import { alarmLevel, timeToAlarm } from "@/lib/engine/prognosis";
 
@@ -157,8 +158,9 @@ export function OwnerView() {
           </p>
         )}
         <p className="text-[11.5px] leading-snug text-fg-faint">
-          Demo device link: this page shares state with other tabs of this browser. Nothing is sent to a technician or supplier.
+          Approvals here reach the desk on any device through the plant server. Nothing is sent to a technician or supplier.
         </p>
+        <SyncBadge tone="dark" />
       </section>
 
       <section aria-labelledby="owner-recent">

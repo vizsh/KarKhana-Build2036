@@ -2,6 +2,10 @@ import { test, expect, type Page } from "@playwright/test";
 
 /* Smoke tests for the primary demo workflow. Run after `next build`: npx playwright test */
 
+test.beforeEach(async ({ request }) => {
+  await request.post("/api/sync", { data: { ops: [{ kind: "reset" }] } });
+});
+
 async function errorsOn(page: Page) {
   const errs: string[] = [];
   page.on("pageerror", (e) => errs.push(e.message));
@@ -10,10 +14,12 @@ async function errorsOn(page: Page) {
 
 test("every workspace loads without runtime errors", async ({ page }) => {
   const errs = await errorsOn(page);
-  for (const path of ["/", "/inspect", "/signals", "/diagnosis", "/maintenance", "/growth", "/energy", "/onboard", "/data", "/vision"]) {
+  for (const path of ["/floor", "/live", "/inspect", "/signals", "/diagnosis", "/maintenance", "/flow", "/growth", "/energy", "/onboard", "/data", "/vision"]) {
     await page.goto(path);
-    await expect(page.getByRole("link", { name: /Karkhana AI, factory floor/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Karkhana AI, home/i })).toBeVisible();
   }
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Know which machine will stop");
   await page.goto("/owner");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   expect(errs).toEqual([]);
@@ -72,15 +78,17 @@ test("PVGIS route validates input", async ({ request }) => {
   expect(bad.status()).toBe(400);
 });
 
-test("opening shows sourced figures and enters the factory", async ({ page }) => {
-  await page.goto("/?intro");
-  const enter = page.getByRole("button", { name: "Enter the factory" });
-  await expect(enter).toBeVisible();
+test("landing runs the engine live and links into the plant", async ({ page }) => {
+  await page.goto("/");
   await expect(page.getByText("PIB MSME factsheet, 2026")).toBeVisible();
-  await enter.click();
-  await expect(enter).toBeHidden();
-  await page.reload();
-  await expect(page.getByRole("button", { name: "Enter the factory" })).toBeHidden();
+  await page.getByRole("link", { name: "Run the engine" }).click();
+  const wear = page.getByLabel("Outer-race wear");
+  await wear.fill("0");
+  await expect(page.getByText("No rising trend to extrapolate.")).toBeVisible({ timeout: 15000 });
+  await page.getByRole("button", { name: "Late" }).click();
+  await expect(page.getByText(/Experimental: (at this rate|already at)/)).toBeVisible({ timeout: 15000 });
+  await page.getByRole("link", { name: "Enter the plant" }).first().click();
+  await expect(page).toHaveURL(/\/floor$/);
 });
 
 test("diagnosis shows an experimental time-to-alarm band only when there is a trend", async ({ page }) => {
@@ -115,4 +123,54 @@ test("phone sensor reports when the device has no motion events", async ({ page 
   await page.goto("/signals");
   await page.getByRole("button", { name: "Record" }).click();
   await expect(page.getByText(/No motion events arrived|no motion sensor API|Motion access was not granted|could not be requested/)).toBeVisible({ timeout: 8000 });
+});
+
+test("approval on one device reaches another through the server", async ({ browser }) => {
+  const desk = await (await browser.newContext()).newPage();
+  const phoneCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const phone = await phoneCtx.newPage();
+  await desk.goto("/maintenance");
+  await expect(desk.getByRole("button", { name: "Approve plan" })).toBeVisible();
+  await expect(desk.getByRole("status").filter({ hasText: /Synced/ }).first()).toBeAttached({ timeout: 10000 });
+  await phone.goto("/owner");
+  await phone.getByRole("button", { name: /^Approve/ }).click();
+  await expect(phone.getByRole("heading", { name: "Repair scheduled" })).toBeVisible();
+  // a separate browser context shares no storage: only the server can carry this
+  await expect(desk.getByText("Approved", { exact: true }).first()).toBeVisible({ timeout: 10000 });
+});
+
+test("telemetry API validates, analyses and lists packets", async ({ request }) => {
+  const bad = await request.post("/api/telemetry", { data: { machineId: "CNC 04", channel: "x", fs: 100, samples: [1, 2] } });
+  expect(bad.status()).toBe(400);
+  const fs = 12800;
+  const samples = Array.from({ length: 4096 }, (_, i) => 0.2 * Math.sin((2 * Math.PI * 100 * i) / fs));
+  const ok = await request.post("/api/telemetry", { data: { machineId: "cnc-04", channel: "vib_x", fs, samples, source: "test" } });
+  expect(ok.status()).toBe(200);
+  const body = await ok.json();
+  expect(Math.abs(body.summary.peaks[0].hz - 100)).toBeLessThan(4);
+  const list = await (await request.get("/api/telemetry")).json();
+  expect(list.items.some((t: { channel: string }) => t.channel === "vib_x")).toBe(true);
+  const health = await (await request.get("/api/health")).json();
+  expect(health.ok).toBe(true);
+});
+
+test("live console sends a packet that the server analyses", async ({ page }) => {
+  await page.goto("/live");
+  await page.getByRole("button", { name: "Send a test packet" }).click();
+  await expect(page.getByText(/Server analysed 8,192 samples/)).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText("cnc-04 · vib_x")).toBeVisible();
+});
+
+test("command palette navigates", async ({ page }) => {
+  await page.goto("/diagnosis");
+  await page.keyboard.press("Control+k");
+  await page.getByLabel("Search commands").fill("line flow");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/flow$/);
+});
+
+test("line flow finds the bottleneck and prices the breakdown", async ({ page }) => {
+  await page.goto("/flow");
+  await expect(page.getByText(/Face mill on CNC-04 sets the pace/)).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText(/\d+ parts$/).first()).toBeVisible();
 });

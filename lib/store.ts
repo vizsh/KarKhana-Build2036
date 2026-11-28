@@ -54,6 +54,14 @@ export type OnboardedMachine = {
   createdAt: number;
 };
 
+/** A write the server should know about. Set by the sync client; null when offline-only. */
+export type OutboxOp = { kind: "workorder"; body: WorkOrder } | { kind: "event"; body: TimelineEvent } | { kind: "reset" };
+let outbox: ((ops: OutboxOp[]) => void) | null = null;
+export function setOutbox(fn: ((ops: OutboxOp[]) => void) | null) {
+  outbox = fn;
+}
+const send = (...ops: OutboxOp[]) => outbox?.(ops);
+
 type State = {
   sim: SimParams;
   scenario: "normal" | "degraded" | "custom";
@@ -83,6 +91,8 @@ type State = {
   setTagTorn: (v: boolean) => void;
   completeRepair: (woId: string, finding: string) => void;
   reset: () => void;
+  /** apply changes that came from the server; never echoes them back */
+  mergeRemote: (r: { workOrders: WorkOrder[]; events: TimelineEvent[]; reset: boolean }) => void;
 };
 
 const seedTimeline = (): TimelineEvent[] => [
@@ -135,10 +145,20 @@ export const useKarkhana = create<State>()(
         })),
       setDecision: (p) => set((s) => ({ decision: { ...s.decision, ...p } })),
       chooseSupplier: (partId, supplierId) => set((s) => ({ chosenSupplier: { ...s.chosenSupplier, [partId]: supplierId } })),
-      upsertWorkOrder: (w) =>
-        set((s) => ({ workOrders: s.workOrders.some((x) => x.id === w.id) ? s.workOrders.map((x) => (x.id === w.id ? w : x)) : [w, ...s.workOrders] })),
-      setWorkOrder: (id, p) => set((s) => ({ workOrders: s.workOrders.map((x) => (x.id === id ? { ...x, ...p } : x)) })),
-      log: (e) => set((s) => ({ timeline: [...s.timeline, { ...e, id: uid("ev"), at: Date.now() }] })),
+      upsertWorkOrder: (w) => {
+        set((s) => ({ workOrders: s.workOrders.some((x) => x.id === w.id) ? s.workOrders.map((x) => (x.id === w.id ? w : x)) : [w, ...s.workOrders] }));
+        send({ kind: "workorder", body: w });
+      },
+      setWorkOrder: (id, p) => {
+        set((s) => ({ workOrders: s.workOrders.map((x) => (x.id === id ? { ...x, ...p } : x)) }));
+        const w = get().workOrders.find((x) => x.id === id);
+        if (w) send({ kind: "workorder", body: w });
+      },
+      log: (e) => {
+        const ev = { ...e, id: uid("ev"), at: Date.now() };
+        set((s) => ({ timeline: [...s.timeline, ev] }));
+        send({ kind: "event", body: ev });
+      },
       saveScenario: (name) => set((s) => ({ saved: [{ id: uid("sc"), name, inputs: { ...s.decision }, at: Date.now() }, ...s.saved].slice(0, 6) })),
       addMachine: (m) => {
         set((s) => ({ onboarded: [m, ...s.onboarded] }));
@@ -156,9 +176,28 @@ export const useKarkhana = create<State>()(
           sim: fixesBearing ? { ...s.sim, bearingWear: 0 } : { ...s.sim, backlashUm: NORMAL.backlashUm },
           scenario: "custom",
         }));
+        const done = get().workOrders.find((w) => w.id === woId);
+        if (done) send({ kind: "workorder", body: done });
         get().log({ machineId: wo.machineId, kind: "repair", text: `Repair completed: ${finding}. Simulated condition updated; baseline feedback recorded for review, model unchanged.`, simulated: true });
       },
-      reset: () => set({ ...initial() }),
+      reset: () => {
+        set({ ...initial() });
+        send({ kind: "reset" });
+      },
+      mergeRemote: ({ workOrders, events, reset }) =>
+        set((s) => {
+          const base = reset ? { ...initial(), sim: s.sim, scenario: s.scenario } : s;
+          const wo = new Map(base.workOrders.map((w) => [w.id, w]));
+          for (const w of workOrders) wo.set(w.id, w);
+          const ev = new Map(base.timeline.map((e) => [e.id, e]));
+          for (const e of events) ev.set(e.id, e);
+          return {
+            ...base,
+            workOrders: [...wo.values()].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)),
+            timeline: [...ev.values()].sort((a, b) => a.at - b.at),
+            tagTorn: reset ? false : s.tagTorn,
+          };
+        }),
     }),
     {
       name: "karkhana-demo-v1",

@@ -3,6 +3,7 @@ import { Barlow, Barlow_Condensed, Martian_Mono, Mukta } from "next/font/google"
 import "./globals.css";
 import { TopRail } from "@/components/shell/TopRail";
 import { StoreSync } from "@/components/shell/StoreSync";
+import { CommandPalette } from "@/components/shell/CommandPalette";
 
 const barlow = Barlow({
   variable: "--font-barlow",
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <StoreSync />
         <TopRail />
         <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+        <CommandPalette />
       </body>
     </html>
   );

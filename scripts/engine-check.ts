@@ -6,6 +6,7 @@ import { DEGRADED, NORMAL, simulateAxis, simulateSpindle } from "../lib/engine/s
 import { wearTrend } from "../lib/engine/trend";
 import { alarmLevel, timeToAlarm } from "../lib/engine/prognosis";
 import { resampleUniform } from "../lib/phone";
+import { simulateLine, speedupGains, DEFAULT_LINE } from "../lib/engine/flow";
 
 // 1. FFT: a 120 Hz sine of amplitude 0.5 sampled at 12.8 kHz
 const fs = 12800;
@@ -70,3 +71,16 @@ console.log("\nall checks passed");
 }
 
 console.log("prognosis and phone checks passed");
+
+// 7. Line model: the mill is the constraint, and an outage there costs output
+{
+
+  const base = simulateLine({ stations: DEFAULT_LINE, hours: 96, seed: 3 });
+  const hit = simulateLine({ stations: DEFAULT_LINE, hours: 96, seed: 3, outage: { stationId: "mill", atH: 10, forH: 30 } });
+  const g = speedupGains({ stations: DEFAULT_LINE, hours: 96, seed: 3 });
+  const bn = g.reduce((a, b) => (b.extraPerH > a.extraPerH ? b : a));
+  assert.equal(bn.id, "mill");
+  assert.ok(hit.out < base.out, "outage loses parts");
+  assert.ok(base.throughputPerH > 14 && base.throughputPerH < 20, `throughput ${base.throughputPerH}`);
+  console.log(`line ok: ${base.throughputPerH.toFixed(1)}/h, bottleneck ${bn.id} (+${bn.extraPerH.toFixed(2)}/h), outage loses ${base.out - hit.out}`);
+}
