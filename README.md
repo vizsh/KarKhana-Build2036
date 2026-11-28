@@ -68,6 +68,8 @@ The landing page (`/`) tells the story first: a scroll-driven 3D CNC-04 that mov
    - PVGIS yield, a daily profile and a 25-year ROI.
    - An exploratory floor-layout planner.
 
+Twins: `/twins/cnc-04`, `/twins/lathe-05`, `/twins/comp-06` and `/twins/pv-roof` replay 13 failure scenarios from first symptom to repair, with x-ray, exploded and thermal views. The plant floor links to each twin. In the plant, the Agents button opens a live agent feed, and Diagnosis has a guided incident walkthrough.
+
 Other workspaces:
 - **Live console** (`/live`): rolling vibration for every machine, a streaming oscilloscope on CNC-04 (timebase, gain, edge trigger, run/stop, live Vpp, RMS and frequency), and the device ingest panel with a working example request.
 - **Line flow** (`/flow`): a seeded discrete-event model of the five-station bracket line with buffers, random cycle times and breakdowns. It finds the bottleneck by experiment (each station 10% faster in its own run), animates the run, and prices a CNC-04 breakdown in lost parts.

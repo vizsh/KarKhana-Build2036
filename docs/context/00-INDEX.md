@@ -27,12 +27,18 @@ Related files outside this folder:
 - **Branch:** `feat/state-of-the-art`, building on `main`.
 - **App:** Next.js 16 App Router, React 19, TypeScript, Tailwind 4, React Three Fiber. It deploys to Vercel with no required environment variables.
 - **Works today:**
-  - Landing page, 3D plant floor, CNC-04 inspection twin, signal workbench, diagnosis with an experimental time-to-alarm band, repair decision and owner approval.
+  - Landing page, 3D plant floor, digital twins of four machines, CNC-04 inspection bench, signal workbench, diagnosis with an experimental time-to-alarm band, repair decision and owner approval.
   - Owner phone view, live console with a device ingest API, line-flow simulator, energy, Growth Lab (rooftop solar on OpenStreetMap), machine onboarding with OCR, data import and visual inspection.
   - Command palette (Ctrl K).
 - **Backend:** `/api/sync`, `/api/telemetry` and `/api/health`, on Postgres when `DATABASE_URL` is set and server memory otherwise. Cross-device sync works through polling.
-- **Quality gates:** `npx tsc --noEmit`, `npx eslint app components lib tests`, `npm run check:engine`, `npm run build`, `npm test` (Playwright, 16 tests at the time of writing).
-- **In progress this session:** high-end redesign of the landing page, the 3D twins and the plant. See [09-ui-audit.md](09-ui-audit.md) and [10-changelog-and-roadmap.md](10-changelog-and-roadmap.md).
+- **Quality gates:** `npx tsc --noEmit`, `npx eslint app components lib tests`, `npm run check:engine`, `npm run build`, `npm test` (Playwright, 20 tests).
+- **This session (state-of-the-art redesign) delivered:**
+  - A GSAP scroll-story landing page.
+  - Four high-detail digital twins with 13 failure scenarios at `/twins/[machine]`.
+  - A rebuilt 3D plant.
+  - A shared 3D kit (HDRI, post-processing, adaptive quality).
+  - Grouped navigation, an agent activity feed and a guided incident walkthrough.
+  - See [09-ui-audit.md](09-ui-audit.md) for before and after, and [10-changelog-and-roadmap.md](10-changelog-and-roadmap.md) for what is next.
 
 ## Ground rules that every change must respect
 

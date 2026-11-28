@@ -71,8 +71,13 @@
 - The 3D models are procedural and proportioned like real machines, but are not CAD-accurate.
 
 ## Roadmap (next)
-1. Finish this session's phases: the high-end 3D kit, the landing rebuild, the twins with new machines and scenarios, the plant rebuild, the agent feed and incident walkthrough.
-2. Push updates (Server-Sent Events) instead of polling, once the hosting supports long-lived responses.
-3. Authentication and roles (owner, supervisor, technician) before any real pilot.
-4. A real device pilot: an ESP32 with an accelerometer and current clamp posting to `/api/telemetry`, with a per-machine baseline learned from the first week.
-5. Field validation with 2 to 3 MSME owners in Indore or Pithampur, and real quotes on the landing page.
+1. A motion and visual pass on Energy (animated Sankey flows), Import, Vision and Maintenance, so they match the new language.
+2. glTF export of the procedural machines with meshopt compression, so the plant can use instanced LODs for larger floors.
+3. More twins:
+   - an induction motor and pump set (cavitation, misalignment)
+   - a press brake (hydraulic leak)
+   - a spray booth (filter loading)
+4. Push updates (Server-Sent Events) instead of polling, once the hosting supports long-lived responses.
+5. Authentication and roles (owner, supervisor, technician) before any real pilot.
+6. A real device pilot: an ESP32 with an accelerometer and current clamp posting to `/api/telemetry`, with a per-machine baseline learned from the first week.
+7. Field validation with 2 to 3 MSME owners in Indore or Pithampur, and real quotes on the landing page.
