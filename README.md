@@ -122,6 +122,8 @@ Karkhana uses AI where it is trustworthy and auditable, and refuses to use it wh
 ### It demonstrates itself
 Nobody needs to present it. **Watch it work** on the landing page (or the top bar, Ctrl K, or `/?autoplay=1`) starts a three-minute film that drives the real app. A cursor moves and clicks, pages scroll, and chapter cards and captions tell the story: the failing bearing, the twin, the stethoscope sound, the diagnosis, the money, the owner's approval, OEE, the demand peak and the before-and-after month. Narration is optional. **`/story`** then plays one month at the plant with and without Karkhana, every number computed by the engines.
 
+**Pick your tour** on the landing page for a shorter film made for the owner, the supervisor or an evaluator, in English or Hindi. Links open any chapter directly (`/?autoplay=1&tour=owner&chapter=2&lang=hi`). On `/story`, **Bring your own plant** reruns the numbers for your shop and turns the result into a card to share on WhatsApp. On the floor, **Spot the fault** gives a first-time visitor 30 seconds to find the failing machine. On an expo screen, `/andon?kiosk=1` alternates the andon board with the film.
+
 <img src="docs/media/plant-flythrough.gif" alt="Autopilot on the plant floor: heat map on, flying to CNC-04" width="100%" />
 
 ### Landing: the story in one scroll

@@ -19,6 +19,7 @@ import { hero, heroStage } from "./HeroScene";
 import { Bento } from "./Bento";
 import { startDemo } from "@/lib/demo/script";
 import { AttractPrompt } from "./AttractPrompt";
+import { TourPicker } from "./TourPicker";
 
 const HeroScene = dynamic(() => import("./HeroScene").then((m) => m.HeroScene), { ssr: false, loading: () => null });
 
@@ -171,7 +172,7 @@ export function Landing() {
                 <ArrowRight size={15} weight="bold" />
               </span>
             </Link>
-            <button type="button" onClick={startDemo} className="group inline-flex h-12 items-center gap-2.5 rounded-full border border-white/15 bg-white/[0.04] pl-2 pr-6 text-[15px] font-medium text-fg backdrop-blur-md transition-colors hover:bg-white/[0.09]">
+            <button type="button" onClick={() => startDemo()} className="group inline-flex h-12 items-center gap-2.5 rounded-full border border-white/15 bg-white/[0.04] pl-2 pr-6 text-[15px] font-medium text-fg backdrop-blur-md transition-colors hover:bg-white/[0.09]">
               <span className="grid h-8 w-8 place-items-center rounded-full bg-white/10 transition-transform group-hover:scale-110">
                 <Play size={13} weight="fill" />
               </span>
@@ -293,6 +294,8 @@ export function Landing() {
           ))}
         </div>
       </section>
+
+      <TourPicker />
 
       {/* ================= BENTO ================= */}
       <section className="relative px-4 py-20 md:px-8 md:py-28" aria-labelledby="bento-h">
