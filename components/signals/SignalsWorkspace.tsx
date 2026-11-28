@@ -19,6 +19,7 @@ import { Spectrum } from "@/components/charts/Spectrum";
 import { Spectrogram } from "@/components/charts/Spectrogram";
 import { TrendChart } from "@/components/charts/TrendChart";
 import { ProvenanceMark } from "@/components/world/Marks";
+import { PhoneRecorder } from "./PhoneRecorder";
 
 type Source = "sim" | "cwru-normal-0hp" | "cwru-or007-0hp" | "imported";
 
@@ -64,7 +65,7 @@ export function SignalsWorkspace() {
     if (source === "imported") {
       if (!imported) return null;
       const fr = (imported.rpm ?? 1800) / 60;
-      return { kind: "imported" as const, fs: imported.fs, channels: imported.channels, freqs: bearingFrequencies(fr, 9, 0.3126, 1.537, 0), band: [Math.min(2000, imported.fs * 0.2), Math.min(5000, imported.fs * 0.45)] as [number, number], provenance: "observed" as const, title: imported.name, note: `Imported ${new Date(imported.importedAt).toLocaleString("en-IN")}. Bearing geometry assumed (6205) until configured.` };
+      return { kind: "imported" as const, fs: imported.fs, channels: imported.channels, freqs: bearingFrequencies(fr, 9, 0.3126, 1.537, 0), band: [Math.min(2000, imported.fs * 0.2), Math.min(5000, imported.fs * 0.45)] as [number, number], provenance: "observed" as const, title: imported.name, note: imported.fs < 2000 ? `Recorded ${new Date(imported.importedAt).toLocaleString("en-IN")}. ${imported.quality.join(" ")}` : `Imported ${new Date(imported.importedAt).toLocaleString("en-IN")}. Bearing geometry assumed (6205) until configured.` };
     }
     const rec = cwru[source];
     if (!rec) return null;
@@ -83,6 +84,8 @@ export function SignalsWorkspace() {
 
   const ch = active ? active.channels[Math.min(channel, active.channels.length - 1)] : null;
   const isCurrent = ch?.unit === "A";
+  /** too slow for envelope analysis: phone sensors, slow loggers */
+  const lowRate = !!active && active.fs < 2000;
 
   const windowData = useMemo(() => {
     if (!ch || !active) return null;
@@ -90,7 +93,11 @@ export function SignalsWorkspace() {
     return ch.data.slice(Math.floor(range[0] * active.fs), Math.ceil(range[1] * active.fs));
   }, [ch, active, range]);
 
-  const spectra = useMemo(() => (active && windowData && windowData.length > 256 ? spindleSpectra(windowData, active.fs, active.band) : null), [active, windowData]);
+  const spectra = useMemo(() => {
+    if (!active || !windowData || windowData.length <= 256) return null;
+    const band: [number, number] = active.fs < 2000 ? [active.fs * 0.1, active.fs * 0.4] : active.band;
+    return spindleSpectra(windowData, active.fs, band);
+  }, [active, windowData]);
   const feats = useMemo(() => (windowData ? timeFeatures(windowData) : null), [windowData]);
   const quality = useMemo(() => (ch && active ? assessQuality(ch.data, active.fs) : null), [ch, active]);
 
@@ -112,7 +119,9 @@ export function SignalsWorkspace() {
   );
 
   const markers = active
-    ? isCurrent
+    ? lowRate
+      ? []
+      : isCurrent
       ? [{ f: 50, label: "50 Hz", tone: "faint" as const }]
       : [
           { f: active.freqs.fr, label: "1x", tone: "faint" as const },
@@ -207,7 +216,7 @@ export function SignalsWorkspace() {
               {spectra && (
                 <Spectrum
                   spec={spectra.spec}
-                  fmax={isCurrent ? 400 : active.fs / 2.6}
+                  fmax={isCurrent ? 400 : lowRate ? active.fs / 2 : active.fs / 2.6}
                   markers={markers.filter((m) => m.label !== "BPFO" || isCurrent)}
                   selectedHz={peak}
                   onPick={setPeak}
@@ -215,7 +224,7 @@ export function SignalsWorkspace() {
                   title={`Amplitude spectrum${range ? ", selected window" : ""} (Hann window, ${Math.floor(Math.log2(windowData!.length))}-bit FFT)`}
                 />
               )}
-              {spectra && !isCurrent && (
+              {spectra && !isCurrent && !lowRate && (
                 <Spectrum
                   spec={spectra.envSpec}
                   fmax={Math.min(600, active.fs / 4) > 300 && active.kind !== "sim" ? 600 : 2400}
@@ -227,7 +236,12 @@ export function SignalsWorkspace() {
                 />
               )}
             </div>
-            <Spectrogram data={windowData!} fs={active.fs} fmax={isCurrent ? 500 : active.fs / 2} height={170} win={isCurrent ? 1024 : 256} />
+            {lowRate && (
+              <p className="max-w-[80ch] text-[13px] leading-relaxed text-fg-dim">
+                This recording runs at {active.fs.toFixed(1)} Hz. Envelope analysis and bearing defect frequencies need kilohertz sampling, so they are hidden. The spectrum still shows low-frequency content such as imbalance, looseness and structural resonance below {(active.fs / 2).toFixed(0)} Hz.
+              </p>
+            )}
+            <Spectrogram data={windowData!} fs={active.fs} fmax={isCurrent ? 500 : active.fs / 2} height={170} win={isCurrent ? 1024 : lowRate ? 64 : 256} />
           </>
         )}
 
@@ -250,6 +264,14 @@ export function SignalsWorkspace() {
       </main>
 
       <aside className="flex flex-col gap-6" aria-label="Features and data quality">
+        <PhoneRecorder
+          onReady={() => {
+            setSource("imported");
+            setChannel(2);
+            setRange(null);
+            setPeak(null);
+          }}
+        />
         {feats && active && (
           <section className="instrument rounded-[2px] p-4">
             <PanelHead aside={<ProvenanceMark kind="calculated" />}>Features</PanelHead>
@@ -260,9 +282,9 @@ export function SignalsWorkspace() {
               <Feat k="Peak to peak" v={feats.p2p.toFixed(4)} u={ch!.unit} />
               <Feat k="Crest factor" v={feats.crest.toFixed(2)} />
               <Feat k="Kurtosis" v={feats.kurtosis.toFixed(2)} hint="3 for Gaussian noise" />
-              {!isCurrent && defect && <Feat k="Env. at BPFO" v={defect.bpfo.amp.toFixed(4)} u={ch!.unit} hint={`${(defect.bpfo.amp / Math.max(defect.floor, 1e-9)).toFixed(1)}x floor`} />}
-              {!isCurrent && defect && <Feat k="Env. at BPFI" v={defect.bpfi.amp.toFixed(4)} u={ch!.unit} />}
-              {!isCurrent && <Feat k="BPFO" v={active.freqs.bpfo.toFixed(1)} u="Hz" hint="from geometry" />}
+              {!isCurrent && !lowRate && defect && <Feat k="Env. at BPFO" v={defect.bpfo.amp.toFixed(4)} u={ch!.unit} hint={`${(defect.bpfo.amp / Math.max(defect.floor, 1e-9)).toFixed(1)}x floor`} />}
+              {!isCurrent && !lowRate && defect && <Feat k="Env. at BPFI" v={defect.bpfi.amp.toFixed(4)} u={ch!.unit} />}
+              {!isCurrent && !lowRate && <Feat k="BPFO" v={active.freqs.bpfo.toFixed(1)} u="Hz" hint="from geometry" />}
             </dl>
           </section>
         )}

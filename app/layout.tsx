@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Barlow, Barlow_Condensed, Martian_Mono, Mukta } from "next/font/google";
 import "./globals.css";
 import { TopRail } from "@/components/shell/TopRail";
+import { StoreSync } from "@/components/shell/StoreSync";
 
 const barlow = Barlow({
   variable: "--font-barlow",
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${barlow.variable} ${barlowCondensed.variable} ${martian.variable} ${mukta.variable} h-full`}
     >
       <body className="flex min-h-full flex-col">
+        <StoreSync />
         <TopRail />
         <div className="flex min-h-0 flex-1 flex-col">{children}</div>
       </body>

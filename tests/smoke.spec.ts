@@ -14,6 +14,8 @@ test("every workspace loads without runtime errors", async ({ page }) => {
     await page.goto(path);
     await expect(page.getByRole("link", { name: /Karkhana AI, factory floor/i })).toBeVisible();
   }
+  await page.goto("/owner");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   expect(errs).toEqual([]);
 });
 
@@ -68,4 +70,49 @@ test("vision inspection flags the drawn defect", async ({ page }) => {
 test("PVGIS route validates input", async ({ request }) => {
   const bad = await request.get("/api/pvgis?lat=999&lon=0");
   expect(bad.status()).toBe(400);
+});
+
+test("opening shows sourced figures and enters the factory", async ({ page }) => {
+  await page.goto("/?intro");
+  const enter = page.getByRole("button", { name: "Enter the factory" });
+  await expect(enter).toBeVisible();
+  await expect(page.getByText("PIB MSME factsheet, 2026")).toBeVisible();
+  await enter.click();
+  await expect(enter).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Enter the factory" })).toBeHidden();
+});
+
+test("diagnosis shows an experimental time-to-alarm band only when there is a trend", async ({ page }) => {
+  await page.goto("/diagnosis");
+  await expect(page.getByRole("heading", { name: "Time to alarm level" })).toBeVisible();
+  await expect(page.getByText(/reaches the simulated end-of-wear level in/)).toBeVisible();
+  await page.getByRole("button", { name: "normal", exact: true }).click();
+  await expect(page.getByText(/No estimate\./)).toBeVisible();
+  await page.getByRole("button", { name: "degraded", exact: true }).click();
+});
+
+test("owner phone approval reaches the desk in another tab", async ({ context }) => {
+  const desk = await context.newPage();
+  await desk.goto("/maintenance");
+  await desk.evaluate(() => localStorage.clear());
+  await desk.reload();
+  await expect(desk.getByRole("button", { name: "Approve plan" })).toBeVisible();
+
+  const phone = await context.newPage();
+  await phone.setViewportSize({ width: 390, height: 844 });
+  await phone.goto("/owner");
+  await expect(phone.getByRole("heading", { name: "Waiting for you" })).toBeVisible();
+  await phone.getByRole("button", { name: /^Approve/ }).click();
+  await expect(phone.getByRole("heading", { name: "Repair scheduled" })).toBeVisible();
+
+  await expect(desk.getByText("Approved", { exact: true })).toBeVisible();
+  await expect(desk.getByText(/from the phone view/).first()).toBeVisible();
+  await desk.evaluate(() => localStorage.clear());
+});
+
+test("phone sensor reports when the device has no motion events", async ({ page }) => {
+  await page.goto("/signals");
+  await page.getByRole("button", { name: "Record" }).click();
+  await expect(page.getByText(/No motion events arrived|no motion sensor API|Motion access was not granted|could not be requested/)).toBeVisible({ timeout: 8000 });
 });

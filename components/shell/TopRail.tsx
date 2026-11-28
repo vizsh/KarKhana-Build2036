@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
@@ -18,16 +17,15 @@ const WORKSPACES = [
   { href: "/onboard", label: "Add machine" },
   { href: "/data", label: "Import" },
   { href: "/vision", label: "Vision" },
+  { href: "/owner", label: "Owner phone" },
 ];
 
 export function TopRail() {
   const path = usePathname();
-  useEffect(() => {
-    void useKarkhana.persist.rehydrate();
-  }, []);
   const scenario = useKarkhana((s) => s.scenario);
   const setScenario = useKarkhana((s) => s.setScenario);
   const reset = useKarkhana((s) => s.reset);
+  if (path.startsWith("/owner")) return null;
 
   return (
     <header className="mat-aluminium relative z-40 flex h-14 shrink-0 items-center gap-4 pl-4 pr-3 md:pl-6">

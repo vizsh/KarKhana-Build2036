@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import { amplitudeNear, amplitudeSpectrum, bearingFrequencies, timeFeatures } from "../lib/engine/dsp";
 import { analyze } from "../lib/engine/analyze";
 import { DEGRADED, NORMAL, simulateAxis, simulateSpindle } from "../lib/engine/sim";
+import { wearTrend } from "../lib/engine/trend";
+import { alarmLevel, timeToAlarm } from "../lib/engine/prognosis";
+import { resampleUniform } from "../lib/phone";
 
 // 1. FFT: a 120 Hz sine of amplitude 0.5 sampled at 12.8 kHz
 const fs = 12800;
@@ -40,3 +43,30 @@ for (const [name, p] of [["normal", NORMAL], ["degraded", DEGRADED]] as const) {
   else assert.notEqual(a.tag, "ok");
 }
 console.log("\nall checks passed");
+
+// 5. Experimental time-to-alarm: no trend when healthy, an ordered band when degraded
+{
+  const none = timeToAlarm(wearTrend(NORMAL), alarmLevel(NORMAL));
+  assert.equal(none.kind, "none");
+  const deg = timeToAlarm(wearTrend(DEGRADED), alarmLevel(DEGRADED));
+  assert.equal(deg.kind, "trend");
+  if (deg.kind === "trend") {
+    assert.ok(deg.lo <= deg.daysLeft && deg.daysLeft <= deg.hi, "band contains the central estimate");
+    assert.ok(deg.hi > deg.lo, "band has width");
+    console.log(`time to alarm (degraded): ${deg.lo.toFixed(1)} to ${deg.hi.toFixed(1)} days, R2 ${deg.r2.toFixed(2)}`);
+  }
+}
+
+// 6. Phone resampling: jittered 60 Hz samples come back at about 60 Hz
+{
+  let t = 0;
+  const raw = Array.from({ length: 600 }, (_, i) => {
+    t += 1000 / 60 + 3 * Math.sin(i);
+    return { t, x: Math.sin((2 * Math.PI * 5 * t) / 1000), y: 0, z: 0 };
+  });
+  const r = resampleUniform(raw);
+  assert.ok(Math.abs(r.fs - 60) < 1, `fs ${r.fs}`);
+  console.log(`phone resample ok: ${r.fs.toFixed(1)} Hz, jitter ${r.jitterMs.toFixed(1)} ms`);
+}
+
+console.log("prognosis and phone checks passed");

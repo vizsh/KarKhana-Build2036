@@ -15,6 +15,8 @@ import { InspectionTag } from "@/components/world/Tag";
 import { ProvenanceMark } from "@/components/world/Marks";
 import { Plate } from "@/components/world/Plate";
 import { AgentTimeline } from "./AgentTimeline";
+import { PrognosisBand } from "./PrognosisBand";
+import { plannedWindow } from "@/lib/approval";
 
 function zText(z: number) {
   if (!Number.isFinite(z)) return "n/a";
@@ -42,6 +44,12 @@ export function DiagnosisWorkspace() {
   const chosen = useKarkhana((s) => s.chosenSupplier);
   const approved = workOrders.some((w) => w.machineId === "cnc-04" && (w.status === "approved" || w.status === "in-progress" || w.status === "completed"));
   const top = analysis.hypotheses[0];
+
+  const leadDays = useMemo(() => {
+    const ps = PARTS.filter((p) => p.fits.includes(top.componentId));
+    return Math.max(0, ...ps.map((p) => (QUOTES[p.id]?.find((x) => x.supplierId === chosen[p.id]) ?? QUOTES[p.id]?.[0])?.leadDays ?? 0));
+  }, [top.componentId, chosen]);
+  const slot = plannedWindow(leadDays);
 
   const steps = useMemo(() => {
     const part = PARTS.find((p) => p.fits.includes(top.componentId));
@@ -108,6 +116,8 @@ export function DiagnosisWorkspace() {
               )}
             </div>
           </div>
+
+          <PrognosisBand params={params} slot={top.strength >= 0.4 ? slot : undefined} />
 
           {analysis.hypotheses
             .filter((h) => h.id !== "h-sensor" || h.strength >= 0.3)

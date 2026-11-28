@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import clsx from "clsx";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { FloppyDisk, X, Clock, Wrench, CheckCircle } from "@phosphor-icons/react";
-import { useKarkhana, type WorkOrder } from "@/lib/store";
+import { useKarkhana } from "@/lib/store";
+import { usePlan } from "@/lib/approval";
 import { useAnalysis, useDecision, useMachineTag } from "@/lib/useAnalysis";
 import { PARTS, QUOTES, inr, type DecisionInputs } from "@/lib/engine/decision";
 import { componentLabel } from "@/lib/components";
@@ -18,9 +19,6 @@ const FINDINGS: Record<string, string[]> = {
   screw: ["Nut preload lost, nut replaced and compensation re-set", "Support bearing worn, replaced", "Coupling slip found and re-torqued"],
 };
 
-/** wall clock, read only inside event handlers */
-const clock = () => Date.now();
-
 export function MaintenanceWorkspace() {
   const reduce = useReducedMotion();
   const { analysis } = useAnalysis();
@@ -31,8 +29,6 @@ export function MaintenanceWorkspace() {
   const saveScenario = useKarkhana((s) => s.saveScenario);
   const chosen = useKarkhana((s) => s.chosenSupplier);
   const chooseSupplier = useKarkhana((s) => s.chooseSupplier);
-  const workOrders = useKarkhana((s) => s.workOrders);
-  const upsert = useKarkhana((s) => s.upsertWorkOrder);
   const setWO = useKarkhana((s) => s.setWorkOrder);
   const log = useKarkhana((s) => s.log);
   const timeline = useKarkhana((s) => s.timeline);
@@ -42,58 +38,13 @@ export function MaintenanceWorkspace() {
   const [finding, setFinding] = useState("");
   const [query, setQuery] = useState("");
 
-  const top = analysis.hypotheses[0];
-  const active = workOrders.find((w) => w.machineId === "cnc-04" && w.status !== "rejected" && w.status !== "completed" && w.status !== "deferred");
-  const last = workOrders.find((w) => w.machineId === "cnc-04");
-  const actionable = top.strength >= 0.4;
+  const { top, active, last, actionable, draft, partsTotal, approve: approvePlan, reject, defer, torn } = usePlan(purchase);
+  const approve = () => approvePlan("desk");
 
   const parts = useMemo(() => PARTS.filter((p) => p.fits.includes(top.componentId) && (!query || p.name.toLowerCase().includes(query.toLowerCase()) || p.partNo.toLowerCase().includes(query.toLowerCase()))), [top.componentId, query]);
   const allParts = useMemo(() => (query ? PARTS.filter((p) => p.name.toLowerCase().includes(query.toLowerCase()) || p.partNo.toLowerCase().includes(query.toLowerCase())) : parts), [query, parts]);
 
-  const selectedParts = parts.map((p) => {
-    const q = QUOTES[p.id]?.find((x) => x.supplierId === chosen[p.id]) ?? QUOTES[p.id]?.[0];
-    return { partId: p.id, name: p.name, supplier: q ? `${q.supplier}, ${q.area}` : "No quote", price: q?.price ?? 0, leadDays: q?.leadDays ?? 0 };
-  });
-  const partsTotal = selectedParts.reduce((s, p) => s + p.price, 0);
-  const lead = Math.max(0, ...selectedParts.map((p) => p.leadDays));
-  const window = `Sunday shutdown, ${lead <= 5 ? "7 Dec" : lead <= 12 ? "14 Dec" : "21 Dec"} (part lead ${lead} days)`;
-
-  const draft: WorkOrder = {
-    id: active?.id ?? `WO-2026-${String(workOrders.length + 101)}`,
-    machineId: "cnc-04",
-    hypothesisId: top.id,
-    fault: top.fault,
-    componentId: top.componentId,
-    action: top.nextCheck,
-    parts: selectedParts,
-    costPlanned: result.planned.total,
-    downtimeH: inputs.plannedDowntimeH,
-    window,
-    status: active?.status ?? "draft",
-    createdAt: active?.createdAt ?? 0,
-    purchaseRequested: purchase,
-  };
-
-  const approve = () => {
-    if (!actionable) return;
-    const now = clock();
-    const wo: WorkOrder = { ...draft, createdAt: draft.createdAt || now, status: "approved", approvedAt: now, purchaseRequested: purchase };
-    upsert(wo); // state changes first
-    log({ machineId: "cnc-04", kind: "approval", text: `Owner approved ${wo.id}: ${wo.fault}. Planned cost ${inr(wo.costPlanned)}, window ${wo.window}.`, simulated: true });
-    if (purchase) log({ machineId: "cnc-04", kind: "procurement", text: `Purchase request drafted for ${wo.parts.map((p) => p.name).join(", ")}. Simulated: no order has been placed.`, simulated: true });
-    useKarkhana.getState().setTagTorn(true);
-  };
-  const reject = () => {
-    upsert({ ...draft, status: "rejected" });
-    log({ machineId: "cnc-04", kind: "decision", text: `Owner rejected the plan for ${top.fault.toLowerCase()}. Monitoring continues.`, simulated: true });
-  };
-  const defer = () => {
-    upsert({ ...draft, status: "deferred" });
-    log({ machineId: "cnc-04", kind: "decision", text: "Owner deferred the decision by one week. Tag remains on the machine.", simulated: true });
-  };
-
   const findingsFor = top.componentId.includes("brg") || top.componentId.includes("spindle") ? FINDINGS.bearing : FINDINGS.screw;
-  const torn = !!active && (active.status === "approved" || active.status === "in-progress");
 
   const num = (k: keyof DecisionInputs) => (v: number) => setDecision({ [k]: v } as Partial<DecisionInputs>);
 

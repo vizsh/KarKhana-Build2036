@@ -19,6 +19,8 @@ const FloorScene = dynamic(() => import("@/components/three/FloorScene").then((m
   loading: () => <SceneLoading />,
 });
 
+const Opening = dynamic(() => import("./Opening").then((m) => m.Opening), { ssr: false });
+
 function SceneLoading() {
   return (
     <div className="grid h-full place-items-center">
@@ -69,6 +71,7 @@ export function FloorWorkspace() {
       <div className="absolute inset-0">
         <FloorScene ref={scene} machines={machines} selectedId={selectedId} onSelect={select} axis={axis} reduceMotion={reduce} />
       </div>
+      <Opening />
 
       {/* headline: what the floor says right now */}
       <div className="pointer-events-none absolute left-4 top-5 max-w-[34rem] md:left-8 md:top-7">
