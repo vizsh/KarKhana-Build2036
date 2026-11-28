@@ -6,6 +6,7 @@ import clsx from "clsx";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight, MagnifyingGlass } from "@phosphor-icons/react";
 import { useKarkhana, type InspectMode } from "@/lib/store";
+import { startDemo } from "@/lib/demo/script";
 
 type Item = { id: string; group: string; label: string; hint?: string; keywords?: string; run: () => void };
 
@@ -29,6 +30,8 @@ export function CommandPalette() {
       router.push("/inspect");
     };
     return [
+      { id: "film", group: "Story", label: "Watch the 3-minute story", hint: "autopilot", keywords: "demo film tour movie autoplay", run: startDemo },
+      { id: "story", group: "Story", label: "Before and after", hint: "/story", keywords: "impact roi month savings", run: go("/story") },
       { id: "home", group: "Go to", label: "Landing page", hint: "/", run: go("/") },
       { id: "floor", group: "Go to", label: "Factory floor", hint: "/floor", keywords: "3d shop machines", run: go("/floor") },
       { id: "live", group: "Go to", label: "Live console", hint: "/live", keywords: "oscilloscope telemetry api ingest stream", run: go("/live") },

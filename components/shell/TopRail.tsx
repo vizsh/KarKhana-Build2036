@@ -30,8 +30,10 @@ import {
   Television,
   Leaf,
   Seal,
+  FilmStrip,
 } from "@phosphor-icons/react";
 import { openPalette } from "./CommandPalette";
+import { startDemo } from "@/lib/demo/script";
 import { useKarkhana } from "@/lib/store";
 import { useFeed } from "@/lib/agents/feed";
 import { SyncBadge } from "./SyncBadge";
@@ -70,6 +72,7 @@ const GROUPS: { label: string; items: Item[] }[] = [
     label: "Grow",
     items: [
       { href: "/growth", label: "Growth Lab", desc: "Rooftop solar on real roofs", icon: Sun },
+      { href: "/story", label: "Before and after", desc: "One month with and without Karkhana", icon: FilmStrip },
       { href: "/carbon", label: "Carbon ledger", desc: "CO₂e per part for export buyers", icon: Leaf },
       { href: "/onboard", label: "Add a machine", desc: "Nameplate OCR", icon: Plus },
       { href: "/data", label: "Import data", desc: "CSV and JSON workbench", icon: Table },
@@ -182,6 +185,9 @@ export function TopRail() {
             </button>
           ))}
         </div>
+        <button type="button" onClick={startDemo} className="hidden h-9 items-center gap-1.5 rounded-full px-3 text-[13px] text-fg-dim hover:bg-white/[0.06] hover:text-fg lg:inline-flex" aria-label="Watch the story">
+          <FilmStrip size={16} /> Watch the story
+        </button>
         <button
           type="button"
           onClick={() => setFeed(!feedOpen)}

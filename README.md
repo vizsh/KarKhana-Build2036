@@ -8,7 +8,9 @@ An agentic operating layer for India's small factories. It listens to the machin
 
 *A BUILD 2036 prototype · Frontiers: Manufacturing Renaissance · Applied & Agentic AI · Rise of New India (MSME digitisation)*
 
-<img src="docs/context/screenshots/after/landing-00.png" alt="Karkhana AI landing page: a high-detail 3D CNC machine under the headline Know which machine will stop. Before it does." width="100%" />
+<img src="docs/media/twin-xray.gif" alt="The prototype running itself: the CNC-04 twin goes x-ray and the front bearing fails" width="100%" />
+
+**[Watch the 4-minute film of the prototype running itself (MP4)](public/film/karkhana-story.mp4)** · or open the deployed app with `/?autoplay=1`
 
 </div>
 
@@ -73,6 +75,9 @@ The demo plant is a typical **auto-component job shop**: six machines, a hero ve
 
 ## What Karkhana AI does
 
+<img src="docs/media/twins-grid.jpg" alt="Four digital twins: CNC-04 in x-ray, CNC-04 exploded, the compressor with leaking header, the rooftop PV array in thermal view with a hot string" width="100%" />
+<sub>Inside the twins: CNC-04 in x-ray with the failing bearing · CNC-04 exploded into parts · COMP-06 with a leaking air header · PV-ROOF in thermal view with a hot string.</sub>
+
 ```
 listen ──► explain ──► decide ──► approve ──► repair ──► learn ──► grow
 ```
@@ -113,6 +118,11 @@ Karkhana uses AI where it is trustworthy and auditable, and refuses to use it wh
 - **Open data, open methods.** CWRU bearing data, OpenStreetMap, PVGIS, the NOAA solar algorithm and CC0 assets. The engine is inspectable code.
 
 ## A tour of the prototype
+
+### It demonstrates itself
+Nobody needs to present it. **Watch it work** on the landing page (or the top bar, Ctrl K, or `/?autoplay=1`) starts a three-minute film that drives the real app. A cursor moves and clicks, pages scroll, and chapter cards and captions tell the story: the failing bearing, the twin, the stethoscope sound, the diagnosis, the money, the owner's approval, OEE, the demand peak and the before-and-after month. Narration is optional. **`/story`** then plays one month at the plant with and without Karkhana, every number computed by the engines.
+
+<img src="docs/media/plant-flythrough.gif" alt="Autopilot on the plant floor: heat map on, flying to CNC-04" width="100%" />
 
 ### Landing: the story in one scroll
 A pinned, scroll-scrubbed 3D sequence. The CNC-04 turns x-ray, the failing bearing ignites with a live BPFO readout, and the machine explodes into its parts. Then sourced figures, a gallery of real twin renders, a bento of six live instruments running the product's own code, and stacked decision cards.
@@ -197,6 +207,7 @@ The same clamp that catches a failing bearing also measures productivity, energy
 | `/carbon` | Carbon ledger per part, with an exportable statement |
 | `/record` | Tamper-evident machine health record |
 | `/andon` | Shop-floor TV board |
+| `/story` | Before and after: one month with and without Karkhana |
 | `/energy` | Energy flows and losses |
 | `/growth` | Rooftop solar on real OSM buildings with PVGIS yield and ROI |
 | `/onboard` | Add a machine by nameplate OCR |

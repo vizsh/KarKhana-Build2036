@@ -44,6 +44,13 @@
   - Every gate passes: `tsc`, `eslint`, `npm run check:engine` (twins: 4 machines, 13 scenarios), `next build`, Playwright with 20 passing.
   - After screenshots captured. The 3D pages are shot standalone, because a long sequential sweep under software WebGL can starve later canvases.
 
+### Session 7: a prototype that sells itself (same branch)
+- Autopilot film: `lib/demo/script.ts` (the story as data) and `components/demo/Autopilot.tsx` (the runner: navigation, a moving cursor with click ripples, smooth scrolling, sliders, chapter cards, captions, pause, skip, narration, Esc).
+- Entry points: the landing hero "Watch it work · 3 min", the top-bar "Watch the story", the Ctrl K palette, `?autoplay=1`, and a landing attract prompt after 25 seconds idle.
+- `/story`: one month with and without Karkhana, with animated lanes, before/after tiles and the source of every rupee.
+- A recorded film of the autopilot (`public/film/karkhana-story.mp4`, 3 min 52 s, recorded headless with software WebGL), plus README GIFs and a twin grid in `docs/media/`.
+- Ideation for self-selling features: [12-self-selling-demo.md](12-self-selling-demo.md).
+
 ### Session 6: ideation round 2 (branch `feat/ideation-round-1`)
 - Built B1 OEE, B5 demand guard, B9 carbon ledger, B12 health record, A9 andon, A6 listen and A4 follow alerts (see 11-ideation.md, section E).
 - New engine: `lib/engine/shift.ts`. Engine checks now cover OEE ranges, classifier agreement, the CNC-04 OEE drop and peak reduction by stagger.

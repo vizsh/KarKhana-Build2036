@@ -16,6 +16,7 @@ Start here. These documents let a new engineer, or a fresh AI session with no hi
 | 08 | [08-setup-and-deploy.md](08-setup-and-deploy.md) | Install, environment variable names, run, test, build, deploy. |
 | 09 | [09-ui-audit.md](09-ui-audit.md) | The UI audit from the redesign, with before screenshots and the redesign plan. |
 | 10 | [10-changelog-and-roadmap.md](10-changelog-and-roadmap.md) | What changed per session, known issues, and what to build next. |
+| 12 | [12-self-selling-demo.md](12-self-selling-demo.md) | The autopilot film, the before/after story and further ideas for a prototype that explains itself. |
 | 11 | [11-ideation.md](11-ideation.md) | Where the product goes beyond predictive maintenance, and how the showcase layer evolves; what is built, next and later. |
 
 Related files outside this folder:
