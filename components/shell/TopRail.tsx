@@ -185,7 +185,7 @@ export function TopRail() {
             </button>
           ))}
         </div>
-        <button type="button" onClick={startDemo} className="hidden h-9 items-center gap-1.5 rounded-full px-3 text-[13px] text-fg-dim hover:bg-white/[0.06] hover:text-fg lg:inline-flex" aria-label="Watch the story">
+        <button type="button" onClick={() => startDemo()} className="hidden h-9 items-center gap-1.5 rounded-full px-3 text-[13px] text-fg-dim hover:bg-white/[0.06] hover:text-fg lg:inline-flex" aria-label="Watch the story">
           <FilmStrip size={16} /> Watch the story
         </button>
         <button

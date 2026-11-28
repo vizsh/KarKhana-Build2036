@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Pause, Play, SkipForward, X, SpeakerHigh, SpeakerSlash } from "@phosphor-icons/react";
-import { FILM, useDemo, type Step } from "@/lib/demo/script";
+import { Pause, Play, SkipForward, X, SpeakerHigh, SpeakerSlash, LinkSimple, Check } from "@phosphor-icons/react";
+import { TOURS, chaptersOf, chapterLink, useDemo, type Step, type TourId } from "@/lib/demo/script";
 import { useKarkhana } from "@/lib/store";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -38,7 +38,8 @@ export function Autopilot() {
   const router = useRouter();
   const path = usePathname();
   const reduce = !!useReducedMotion();
-  const { running, paused, chapter, narrate, stop, setPaused, setChapter, setNarrate, start } = useDemo();
+  const { running, paused, chapter, narrate, tour, lang, stop, setPaused, setChapter, setNarrate, setLang, start } = useDemo();
+  const [copied, setCopied] = useState(false);
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
   const [ripple, setRipple] = useState(0);
   const [caption, setCaption] = useState<{ title: string; body: string } | null>(null);
@@ -56,8 +57,16 @@ export function Autopilot() {
 
   // ?autoplay=1 starts the film from any page
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("autoplay") === "1") {
-      const id = window.setTimeout(start, 1200);
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("autoplay") === "1") {
+      const t = q.get("tour");
+      const opts = {
+        tour: (t && t in TOURS ? t : "full") as TourId,
+        chapter: Math.max(0, Number(q.get("chapter") ?? 0) || 0),
+        lang: q.get("lang") === "hi" ? ("hi" as const) : ("en" as const),
+        loop: q.get("loop") === "1",
+      };
+      const id = window.setTimeout(() => start(opts), 1200);
       return () => window.clearTimeout(id);
     }
   }, [start]);
@@ -108,8 +117,11 @@ export function Autopilot() {
     const speak = (text: string) => {
       if (!useDemo.getState().narrate || !("speechSynthesis" in window)) return;
       window.speechSynthesis.cancel();
+      const hi = useDemo.getState().lang === "hi";
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = "en-IN";
+      u.lang = hi ? "hi-IN" : "en-IN";
+      const v = window.speechSynthesis.getVoices().find((x) => x.lang.toLowerCase().startsWith(hi ? "hi" : "en-in"));
+      if (v) u.voice = v;
       u.rate = 1.02;
       window.speechSynthesis.speak(u);
     };
@@ -122,10 +134,12 @@ export function Autopilot() {
           return;
         case "wait":
           return hold(s.ms);
-        case "caption":
-          setCaption({ title: s.title, body: s.body });
-          speak(s.body);
+        case "caption": {
+          const c2 = useDemo.getState().lang === "hi" && s.hi ? s.hi : { title: s.title, body: s.body };
+          setCaption(c2);
+          speak(c2.body);
           return;
+        }
         case "call":
           if (s.fn === "degraded" && useKarkhana.getState().scenario !== "degraded") useKarkhana.getState().setScenario("degraded");
           return;
@@ -179,25 +193,42 @@ export function Autopilot() {
       setCursor(null);
       setCaption(null);
       setCard(null);
-      for (let i = useDemo.getState().chapter; i < FILM.length && c.alive; i++) {
-        const ch = FILM[i];
+      const list = chaptersOf(useDemo.getState().tour);
+      for (let i = Math.min(useDemo.getState().chapter, list.length - 1); i < list.length && c.alive; i++) {
+        const ch = list[i];
+        const hi = useDemo.getState().lang === "hi";
         setChapter(i);
         c.skip = false;
-        setProgress(i / FILM.length);
-        setCard(ch.title);
-        setCaption(ch.caption);
-        speak(ch.narration);
+        setProgress(i / list.length);
+        setCard(hi ? ch.hi.title : ch.title);
+        setCaption(hi ? ch.hi.caption : ch.caption);
+        speak(hi ? ch.hi.narration : ch.narration);
         await hold(1500);
         setCard(null);
         for (const s of ch.steps) {
           if (!c.alive || c.skip) break;
           await run(s);
         }
+        // kiosk loop: rest on the andon board, then start again
+        if (i === list.length - 1 && c.alive && useDemo.getState().loop) {
+          setProgress(1);
+          setCaption(null);
+          router.push("/andon");
+          await hold(45000);
+          if (useKarkhana.getState().scenario !== "degraded") useKarkhana.getState().setScenario("degraded");
+          window.scrollTo(0, 0);
+          i = -1;
+        }
       }
       if (c.alive) {
         setProgress(1);
-        setCard("Now it's your turn");
-        setCaption({ title: "Explore it yourself", body: "Every screen you just saw is live. Open the plant, pick a twin, or press Ctrl K to jump anywhere." });
+        const hi = useDemo.getState().lang === "hi";
+        setCard(hi ? "अब आपकी बारी" : "Now it's your turn");
+        setCaption(
+          hi
+            ? { title: "ख़ुद देखिए", body: "आपने जो भी स्क्रीन देखी, वह असली है। प्लांट खोलिए, कोई ट्विन चुनिए, या कहीं भी जाने के लिए Ctrl K दबाइए।" }
+            : { title: "Explore it yourself", body: "Every screen you just saw is live. Open the plant, pick a twin, or press Ctrl K to jump anywhere." },
+        );
         await hold(4000);
         stop();
       }
@@ -210,7 +241,18 @@ export function Autopilot() {
   }, [running]);
 
   if (!running) return null;
-  const ch = FILM[chapter];
+  const list = chaptersOf(tour);
+  const ch = list[chapter];
+  const copyLink = async () => {
+    const url = chapterLink(window.location.origin, tour, chapter, lang);
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      window.prompt("Copy this link", url);
+    }
+  };
 
   return (
     <div className="pointer-events-none fixed inset-0 z-[120]" aria-live="polite">
@@ -219,7 +261,7 @@ export function Autopilot() {
         {card && (
           <motion.div key={card} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45 }} className="absolute inset-0 grid place-items-center bg-[#07090a]/80 backdrop-blur-sm">
             <motion.div initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.6, ease: [0.2, 0, 0, 1] }} className="px-6 text-center">
-              <div className="font-mono text-[12px] uppercase tracking-[0.2em] text-brass">Chapter {Math.min(chapter + 1, FILM.length)}</div>
+              <div className="font-mono text-[12px] uppercase tracking-[0.2em] text-brass">{lang === "hi" ? "अध्याय" : "Chapter"} {Math.min(chapter + 1, list.length)}</div>
               <div className="mt-3 font-headline text-[clamp(2.2rem,5vw,4.6rem)] font-semibold leading-[1] tracking-[-0.035em] text-fg">{card}</div>
             </motion.div>
           </motion.div>
@@ -245,12 +287,18 @@ export function Autopilot() {
             <div className="flex items-start gap-4 px-5 py-4">
               <div className="min-w-0 flex-1">
                 <div className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-brass">
-                  {chapter + 1} / {FILM.length} · {ch?.title}
+                  {TOURS[tour].label} · {chapter + 1} / {list.length} · {lang === "hi" ? ch?.hi.title : ch?.title}
                 </div>
                 <div className="mt-1 font-headline text-[19px] font-semibold leading-tight tracking-[-0.015em] text-fg">{caption.title}</div>
                 <p className="mt-1 text-[14px] leading-snug text-fg-dim">{caption.body}</p>
               </div>
               <div className="flex shrink-0 items-center gap-1">
+                <button type="button" onClick={() => setLang(lang === "hi" ? "en" : "hi")} className="grid h-9 min-w-9 place-items-center rounded-full px-2 font-mono text-[12px] text-fg-dim hover:bg-white/[0.07] hover:text-fg" aria-label={lang === "hi" ? "Switch the film to English" : "Switch the film to Hindi"}>
+                  {lang === "hi" ? "EN" : "हिं"}
+                </button>
+                <button type="button" onClick={copyLink} className="grid h-9 w-9 place-items-center rounded-full text-fg-dim hover:bg-white/[0.07] hover:text-fg" aria-label="Copy a link to this chapter">
+                  {copied ? <Check size={16} /> : <LinkSimple size={16} />}
+                </button>
                 <button type="button" onClick={() => setNarrate(!narrate)} aria-pressed={narrate} className="grid h-9 w-9 place-items-center rounded-full text-fg-dim hover:bg-white/[0.07] hover:text-fg" aria-label={narrate ? "Turn narration off" : "Turn narration on"}>
                   {narrate ? <SpeakerHigh size={16} /> : <SpeakerSlash size={16} />}
                 </button>

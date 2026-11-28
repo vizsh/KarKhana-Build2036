@@ -5,11 +5,12 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowRight, ArrowsOutCardinal, CornersIn, Cube, MapTrifold, Lightning, Thermometer, Waveform, FilmSlate, Fire, Stop, Siren } from "@phosphor-icons/react";
+import { ArrowRight, ArrowsOutCardinal, CornersIn, Cube, MapTrifold, Lightning, Thermometer, Waveform, FilmSlate, Fire, Stop, Siren, Target, Trophy } from "@phosphor-icons/react";
 import { plant } from "@/lib/plant";
 import { useAnalysis, useMachineTag } from "@/lib/useAnalysis";
 import { twinById } from "@/lib/twins/registry";
 import { useFeed } from "@/lib/agents/feed";
+import { useKarkhana } from "@/lib/store";
 import { Engraved, Plate, PlateField } from "@/components/world/Plate";
 import { InspectionTag } from "@/components/world/Tag";
 import { ProvenanceMark } from "@/components/world/Marks";
@@ -103,7 +104,41 @@ export function FloorWorkspace() {
   const selected = machines.find((m) => m.id === selectedId) ?? null;
   const twin = selected ? twinById(selected.id) : undefined;
 
+  // challenge: find the failing machine in 30 seconds
+  const [chal, setChal] = useState<{ t0: number; miss?: string; result?: { ok: boolean; s: number } } | null>(null);
+  const [chalNow, setChalNow] = useState(0);
+  useEffect(() => {
+    if (!chal || chal.result) return;
+    const id = window.setInterval(() => {
+      const now = Date.now();
+      setChalNow(now);
+      if (now - chal.t0 >= 30000) {
+        setChal((c) => (c ? { ...c, result: { ok: false, s: 30 } } : c));
+        const m = machines.find((x) => x.id === "cnc-04");
+        if (m) scene.current?.focus(m);
+        setSelectedId("cnc-04");
+      }
+    }, 200);
+    return () => window.clearInterval(id);
+  }, [chal, machines]);
+  const startChallenge = () => {
+    if (useKarkhana.getState().scenario !== "degraded") useKarkhana.getState().setScenario("degraded");
+    setSelectedId(null);
+    scene.current?.reset();
+    const t0 = Date.now();
+    setChalNow(t0);
+    setChal({ t0 });
+  };
+  const HINTS: Record<string, string> = {
+    "lathe-05": "Not this one. It is idle, not failing. Look for a machine that is running hot.",
+    default: "Not this one. It is inside its own baseline. Try the heat map or the beacons.",
+  };
+
   const select = (id: string) => {
+    if (chal && !chal.result) {
+      if (id === "cnc-04") setChal({ ...chal, result: { ok: true, s: (Date.now() - chal.t0) / 1000 } });
+      else setChal({ ...chal, miss: HINTS[id] ?? HINTS.default });
+    }
     setSelectedId(id);
     setTouring(false);
     const m = machines.find((x) => x.id === id);
@@ -174,6 +209,7 @@ export function FloorWorkspace() {
         <CtlButton onClick={tour} pressed={touring} icon={touring ? Stop : FilmSlate} label={touring ? "Stop tour" : "Fly-through"} />
         <CtlButton onClick={() => setHeat((h) => !h)} pressed={heat} icon={Fire} label="Heat map" />
         <CtlButton onClick={() => setFollow((f) => !f)} pressed={follow} icon={Siren} label="Follow alerts" />
+        <CtlButton onClick={startChallenge} pressed={!!chal && !chal.result} icon={Target} label="Spot the fault" />
         <CtlButton onClick={() => scene.current?.top()} icon={ArrowsOutCardinal} label="Top" />
         <CtlButton
           onClick={() => {
@@ -185,6 +221,47 @@ export function FloorWorkspace() {
           label="Reset"
         />
       </div>
+
+      {/* challenge overlay */}
+      <AnimatePresence>
+        {chal && (
+          <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="glass absolute left-1/2 top-20 z-20 w-[min(92vw,440px)] -translate-x-1/2 rounded-[16px] p-4" role="status" aria-live="polite">
+            {chal.result ? (
+              <div className="flex items-start gap-3">
+                <span className={clsx("grid h-10 w-10 shrink-0 place-items-center rounded-full", chal.result.ok ? "bg-[#6fd39a]/15 text-[#6fd39a]" : "bg-[#ff8a6b]/15 text-[#ff8a6b]")}>
+                  {chal.result.ok ? <Trophy size={20} weight="fill" /> : <Target size={20} />}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="font-headline text-[17px] font-semibold text-fg">{chal.result.ok ? `Found it in ${chal.result.s.toFixed(1)} s` : "Time's up. It was CNC-04."}</div>
+                  <p className="mt-0.5 text-[13px] leading-snug text-fg-dim">CNC-04&apos;s front bearing is spalling. Without sensors nobody would know until it seized. Karkhana spotted it days earlier.</p>
+                  <div className="mt-3 flex gap-2">
+                    <Link href="/twins/cnc-04?scenario=bearing-spall" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-paper px-4 text-[13px] font-semibold text-ink">
+                      See inside <ArrowRight size={13} weight="bold" />
+                    </Link>
+                    <button type="button" onClick={startChallenge} className="h-9 rounded-full border border-white/15 px-4 text-[13px] text-fg hover:bg-white/[0.06]">
+                      Try again
+                    </button>
+                    <button type="button" onClick={() => setChal(null)} className="h-9 rounded-full px-3 text-[13px] text-fg-dim hover:text-fg">
+                      Close
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <div className="flex items-baseline justify-between">
+                  <div className="font-headline text-[17px] font-semibold text-fg">Spot the failing machine</div>
+                  <div className="font-mono text-[20px] tabular-nums text-brass">{Math.max(0, 30 - (chalNow - chal.t0) / 1000).toFixed(1)} s</div>
+                </div>
+                <p className="mt-0.5 text-[13px] leading-snug text-fg-dim">{chal.miss ?? "One of these six is about to break. Click it. The heat map, beacons and rings will help."}</p>
+                <div className="mt-3 h-1 overflow-hidden rounded-full bg-white/[0.08]">
+                  <div className="h-full bg-brass" style={{ width: `${Math.max(0, 100 - ((chalNow - chal.t0) / 30000) * 100)}%` }} />
+                </div>
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* production strip */}
       <div className="glass absolute bottom-4 right-4 hidden items-stretch overflow-hidden rounded-[14px] md:bottom-6 md:right-6 md:flex">

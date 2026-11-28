@@ -30,7 +30,7 @@ export function CommandPalette() {
       router.push("/inspect");
     };
     return [
-      { id: "film", group: "Story", label: "Watch the 3-minute story", hint: "autopilot", keywords: "demo film tour movie autoplay", run: startDemo },
+      { id: "film", group: "Story", label: "Watch the 3-minute story", hint: "autopilot", keywords: "demo film tour movie autoplay", run: () => startDemo() },
       { id: "story", group: "Story", label: "Before and after", hint: "/story", keywords: "impact roi month savings", run: go("/story") },
       { id: "home", group: "Go to", label: "Landing page", hint: "/", run: go("/") },
       { id: "floor", group: "Go to", label: "Factory floor", hint: "/floor", keywords: "3d shop machines", run: go("/floor") },

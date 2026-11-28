@@ -10,6 +10,7 @@ import { useAnalysis, useMachineTag } from "@/lib/useAnalysis";
 import { useKarkhana } from "@/lib/store";
 import { simulateShift, START_H, END_H } from "@/lib/engine/shift";
 import { useFeed } from "@/lib/agents/feed";
+import { startDemo, useDemo } from "@/lib/demo/script";
 
 const TONE: Record<string, { bg: string; fg: string; word: string }> = {
   ok: { bg: "#123b26", fg: "#6fe39f", word: "RUNNING" },
@@ -42,6 +43,13 @@ export function AndonBoard() {
       window.clearTimeout(id0);
       window.clearInterval(id);
     };
+  }, []);
+  // ?kiosk=1: an expo screen that alternates this board with the film
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("kiosk") !== "1" || useDemo.getState().running) return;
+    const lang = new URLSearchParams(window.location.search).get("lang") === "hi" ? "hi" : "en";
+    const id = window.setTimeout(() => startDemo({ loop: true, lang }), 30000);
+    return () => window.clearTimeout(id);
   }, []);
   useEffect(() => {
     const id = window.setInterval(() => setFocus((f) => (f + 1) % plant.machines.length), 8000);

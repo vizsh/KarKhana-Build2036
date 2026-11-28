@@ -10,6 +10,7 @@ import { simulateLine, DEFAULT_LINE } from "@/lib/engine/flow";
 import { simulateShift } from "@/lib/engine/shift";
 import { energyModel } from "@/lib/energy";
 import { ProvenanceMark } from "@/components/world/Marks";
+import { ByopPanel } from "./ByopPanel";
 
 const DAYS = 30;
 const EF = 0.72; // kg CO2 per kWh, demo value (see /carbon)
@@ -140,6 +141,8 @@ export function StoryWorkspace() {
         <Tile label="Wasted energy" before={`${Math.round(n.kWhMonth).toLocaleString("en-IN")} kWh`} after="fixed" />
         <Tile label="CO₂ avoided" before="0 t" after={`${n.co2Month.toFixed(1)} t`} />
       </section>
+
+      <ByopPanel peakBad={n.peakBad} peakGood={n.peakGood} />
 
       <section className="mt-8 grid grid-cols-1 gap-5 rounded-[18px] border border-white/[0.07] bg-[#101415] p-6 md:grid-cols-[1fr_auto] md:items-center">
         <div>

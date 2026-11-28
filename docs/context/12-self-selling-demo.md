@@ -21,7 +21,7 @@ A self-running, narrated story that drives the real app the way a person would. 
 **Entry points:**
 - "Watch it work" on the landing hero.
 - "Watch the story" in the top bar and the command palette.
-- `/?autoplay=1` as a shareable link that starts the film directly.
+- `/?autoplay=1` as a shareable link that starts the film directly, with optional `tour`, `chapter`, `lang` and `loop`.
 
 ## 2. Before and after, in numbers (Built)
 `/story`: one month at Demo Plant 01, without and with Karkhana, as two animated lanes. Counters tick as the month plays, and every figure comes from the engines:
@@ -37,19 +37,19 @@ The page ends with one figure, rupees a year back in the business. It also shows
 ## 3. Attract mode (Built)
 If a landing-page visitor has not interacted for 25 seconds, a quiet prompt offers the three-minute story, which suits a link left open on a stall screen.
 
-## 4. Ideas for next
-| Idea | Why it sells | Status |
+## 4. Round two (Built)
+| Idea | What it does | Status |
 |---|---|---|
-| Chapter deep links (`?autoplay=1&chapter=5`) | Send an investor straight to the money moment | Next |
-| Recorded film | Record the autopilot with Playwright's video capture on a real GPU and publish it as an MP4 for the README, social media and the submission form | Next |
-| Persona tours | Three short films: the owner (money, approval in Hindi), the supervisor (evidence, OEE), the evaluator (architecture, honesty) | Next |
-| "Bring your own plant" | Enter machine count, kW, tariff and shifts, and the before/after page recomputes for the visitor's shop | Next |
-| Hindi narration track | The same film narrated in Hindi for owners | Next |
-| Live challenge | "Find the failing machine in 30 seconds": a gamified first visit on the floor | Later |
-| Shareable result cards | One-click images of a before/after result or a twin moment, sized for WhatsApp | Later |
-| Kiosk loop | The andon board alternating with the film on an expo TV | Later |
+| Recorded film | `public/film/karkhana-story.mp4`, recorded headless with Playwright and converted with ffmpeg | Built |
+| Persona tours | Four films from the same chapters: the full story, the owner (money, approval, savings), the supervisor (evidence, twin, OEE), the evaluator (twin, live API, verifiable record). Picked from "Pick your tour" on the landing page | Built |
+| Hindi track | Every chapter has a Hindi title, caption and narration. Toggle in the caption bar or on the tour picker; narration uses a hi-IN voice when the browser has one | Built |
+| Chapter deep links | `/?autoplay=1&tour=owner&chapter=2&lang=hi`. The link button in the caption bar copies the link to the current chapter | Built |
+| Bring your own plant | `/story`: enter machines, contribution per hour, hours down, breakdowns a month, tariff and demand charge. The repair model reruns; energy and demand scale by machine count | Built |
+| Shareable result card | "Share this result" draws a 1080x1350 PNG and opens the share sheet, or downloads it | Built |
+| Live challenge | "Spot the fault" on the floor: find the failing machine in 30 seconds, with hints on a wrong pick | Built |
+| Kiosk loop | `/andon?kiosk=1`: the board shows for 30 s, then the film plays, returns to the board for 45 s, and loops. Add `&lang=hi` for Hindi | Built |
 
 ## How it is built
-- `lib/demo/script.ts`: the story as data. Each chapter has a route, a caption, narration and steps: `wait`, `click` (by accessible name), `scroll`, `range` (set a slider through the native setter so React sees it), `call` (store actions) and `smoothScroll`.
+- `lib/demo/script.ts`: the story as data, with `TOURS` choosing chapters by id. Each chapter has a Hindi track and a route, a caption, narration and steps: `wait`, `click` (by accessible name), `scroll`, `range` (set a slider through the native setter so React sees it), `call` (store actions) and `smoothScroll`.
 - `components/demo/Autopilot.tsx`: the runner, mounted in the layout. It handles navigation, waits for targets, moves the cursor, plays the click ripple, shows captions and chapter cards, and offers pause, skip and narration. It respects reduced motion by showing captions without the moving cursor.
 - `components/story/StoryWorkspace.tsx`: the before/after page.

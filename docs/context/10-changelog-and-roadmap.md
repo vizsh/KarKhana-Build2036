@@ -107,3 +107,11 @@
 5. Authentication and roles (owner, supervisor, technician) before any real pilot.
 6. A real device pilot: an ESP32 with an accelerometer and current clamp posting to `/api/telemetry`, with a per-machine baseline learned from the first week.
 7. Field validation with 2 to 3 MSME owners in Indore or Pithampur, and real quotes on the landing page.
+
+## Self-selling, round two
+- Persona tours (full, owner, supervisor, evaluator) and two new chapters: the live API and the verifiable record.
+- Hindi track for every chapter, toggled in the caption bar or the landing tour picker.
+- Chapter deep links with `tour`, `chapter`, `lang` and `loop`; a copy-link button in the caption bar.
+- Bring your own plant on `/story`, with a 1080x1350 shareable result card.
+- Spot the fault: a 30-second challenge on the floor.
+- Kiosk loop: `/andon?kiosk=1` alternates the andon board with the film.
