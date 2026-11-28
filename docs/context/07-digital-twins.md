@@ -31,6 +31,17 @@ A "twin" in this project is a 3D model whose parts are addressable by `component
 - Only one machine has a real simulation. The lathe and compressor are static props.
 - Scenarios are just Normal and Degraded. There is no stage progression (normal, degrading, fault, recovery) and no replay timeline.
 
+## Shared high-end 3D kit (`components/three/kit/`, Phase 2)
+
+| File | Provides |
+|---|---|
+| `quality.ts` | `useQuality` with tiers `high`, `medium` and `low`. The initial tier is guessed from cores, memory and mobile; the user can pin a tier. `TIER[t]` sets DPR, shadow size, AO, bloom and SMAA. |
+| `KitCanvas.tsx` | The standard canvas: HDRI IBL (`HDRI.warehouse`, `HDRI.sky`), `PerformanceMonitor` (moves the tier on measured fps), `AdaptiveDpr`, and `EffectComposer` with N8AO, Bloom (threshold 1), AgX tone mapping, SMAA and vignette. The low tier uses tone mapping only. |
+| `textures.ts` | `useFloorTextures`, `useMetalPlate` and `useCladding` (Poly Haven PBR sets, cloned per repeat); `hazardTexture()`, `pvCellTexture()` (generated) |
+| `parts.tsx` | Materials `M.*` (clear-coated paint, anisotropic steel, chrome, cast iron, rubber, glass, safety colours); `Bolts`/`BoltCircle` (instanced hex bolts); `Panel` (bevelled bolted sheet); `CableCarrier` (instanced drag chain following a moving end); `Hose` (tube on a spline); `StackLight` (andon beacon with emissive bloom and blink); `LiveScreen` and `hmiFrame` (canvas-texture HMI redrawn at a set rate); `StatusHalo` (pulsing additive floor ring); `Sparks` (fault particles); `Dust` |
+
+Emissive rule: only sources meant to glow (beacons, screens, fault heat, sparks) use emissive intensity above 1 or `toneMapped={false}`, so bloom stays selective.
+
 ## Phase 4 target (being built; this file is updated as it lands)
 
 See the sections added below as each twin is upgraded or added:

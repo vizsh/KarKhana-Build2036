@@ -1,0 +1,68 @@
+[
+  {
+    "asset": "empty_warehouse_01",
+    "type": "hdri",
+    "file": "assets/hdri/empty_warehouse_01_1k.hdr",
+    "authors": [
+      "Sergej Majboroda"
+    ],
+    "source": "https://polyhaven.com/a/empty_warehouse_01",
+    "license": "CC0"
+  },
+  {
+    "asset": "kloofendal_43d_clear_puresky",
+    "type": "hdri",
+    "file": "assets/hdri/kloofendal_43d_clear_puresky_1k.hdr",
+    "authors": [
+      "Greg Zaal"
+    ],
+    "source": "https://polyhaven.com/a/kloofendal_43d_clear_puresky",
+    "license": "CC0"
+  },
+  {
+    "asset": "concrete_floor_painted",
+    "type": "texture",
+    "file": "assets/textures/concrete_floor_painted/",
+    "maps": [
+      "Diffuse",
+      "nor_gl",
+      "Rough"
+    ],
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "source": "https://polyhaven.com/a/concrete_floor_painted",
+    "license": "CC0"
+  },
+  {
+    "asset": "metal_plate",
+    "type": "texture",
+    "file": "assets/textures/metal_plate/",
+    "maps": [
+      "Diffuse",
+      "nor_gl",
+      "Rough",
+      "Metal"
+    ],
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "source": "https://polyhaven.com/a/metal_plate",
+    "license": "CC0"
+  },
+  {
+    "asset": "box_profile_metal_sheet",
+    "type": "texture",
+    "file": "assets/textures/box_profile_metal_sheet/",
+    "maps": [
+      "Diffuse",
+      "nor_gl",
+      "Rough"
+    ],
+    "authors": [
+      "Amal Kumar"
+    ],
+    "source": "https://polyhaven.com/a/box_profile_metal_sheet",
+    "license": "CC0"
+  }
+]

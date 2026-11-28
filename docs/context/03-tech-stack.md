@@ -21,8 +21,8 @@ Versions are the ones installed at the time of writing (`node_modules/*/package.
 | @react-three/rapier | 2.2.0 | Physics. Installed and reserved for the hanging inspection tag (rope joint). |
 | motion | 14.14.0 | UI transitions (`motion/react`), scroll values, springs |
 | lenis | 1.3.29 | Smooth scrolling on the landing page; off when reduced motion is on |
-| gsap (ScrollTrigger) | added in Phase 3 | Pinned, scrubbed scroll storytelling on the landing page. GSAP is free under its standard no-charge licence. |
-| @react-three/postprocessing / postprocessing | added in Phase 2 | Bloom, ambient occlusion (N8AO), tone mapping and SMAA on the high-end scenes |
+| gsap (ScrollTrigger) | 3.15.1 | Pinned, scrubbed scroll storytelling on the landing page. GSAP is free for all uses under its standard no-charge licence (not OSI open source). |
+| @react-three/postprocessing / postprocessing | 3.2.2 / 6.39.6 | N8AO ambient occlusion, bloom (threshold 1, so only HDR emissive sources bloom), SMAA, AgX tone mapping and vignette, in `components/three/kit/KitCanvas.tsx` |
 
 ## Data, state and validation
 
@@ -83,4 +83,12 @@ This section lists every texture, HDRI or model added from outside the project, 
 
 | Asset | Source | Licence | Path | Used in |
 |---|---|---|---|---|
-| (filled in as assets are added in Phase 2 onwards) | | | | |
+| Empty Warehouse 01 HDRI (1k) | Poly Haven, by Sergej Majboroda | CC0 | `public/assets/hdri/empty_warehouse_01_1k.hdr` | Image-based lighting and reflections for the plant and twins |
+| Kloofendal 43d Clear (Pure Sky) HDRI (1k) | Poly Haven, by Greg Zaal | CC0 | `public/assets/hdri/kloofendal_43d_clear_puresky_1k.hdr` | Outdoor lighting for the rooftop PV twin |
+| Concrete Floor Painted (diffuse, normal, roughness, 1k) | Poly Haven, by Rob Tuytel | CC0 | `public/assets/textures/concrete_floor_painted/` | Plant and twin floors |
+| Metal Plate (diffuse, normal, roughness, metalness, 1k) | Poly Haven, by Rob Tuytel | CC0 | `public/assets/textures/metal_plate/` | Machine bases, walkway plates |
+| Box Profile Metal Sheet (diffuse, normal, roughness, 1k) | Poly Haven, by Amal Kumar | CC0 | `public/assets/textures/box_profile_metal_sheet/` | Shed cladding and machine guarding |
+
+The manifest with source URLs is in `public/assets/ASSETS.json`. Regenerate it with `python -I scripts/fetch_assets.py`.
+
+Generated in code (no download): the hazard stripe texture, the PV cell sheet texture (`components/three/kit/textures.ts`), the concrete and brushed textures (`components/three/materials.ts`) and the live HMI screens (`LiveScreen` in `kit/parts.tsx`).

@@ -5,6 +5,11 @@
 ### Session 4: state-of-the-art redesign (branch `feat/state-of-the-art`)
 - **Phase 0:** before-baseline screenshots (`docs/context/screenshots/before/`), the screenshot sweep (`shots/`) and the UI audit ([09-ui-audit.md](09-ui-audit.md)).
 - **Phase 1:** these context documents and the README "Start here" section.
+- **Phase 2:**
+  - The shared high-end 3D kit (`components/three/kit/`): adaptive quality tiers with a low-end fallback, `KitCanvas` (HDRI, AO, selective bloom, SMAA, AgX), PBR texture hooks, and a detail-part library.
+  - CC0 Poly Haven assets fetched by `scripts/fetch_assets.py`: two HDRIs and three 1K texture sets, 9.1 MB in total.
+  - Added `gsap` and `@react-three/postprocessing`.
+  - This was the unfinished groundwork from the previous roadmap ("performance: static fallback, DPR scaling").
 - Later phases are appended below as they land.
 
 ### Session 3 (commit 4f274ee)
