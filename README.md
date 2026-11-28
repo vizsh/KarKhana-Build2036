@@ -8,7 +8,9 @@ An agentic operating layer for India's small factories. It listens to the machin
 
 *A BUILD 2036 prototype · Frontiers: Manufacturing Renaissance · Applied & Agentic AI · Rise of New India (MSME digitisation)*
 
-<img src="docs/context/screenshots/after/landing-00.png" alt="Karkhana AI landing page: a high-detail 3D CNC machine under the headline Know which machine will stop. Before it does." width="100%" />
+<img src="docs/media/twin-xray.gif" alt="The prototype running itself: the CNC-04 twin goes x-ray and the front bearing fails" width="100%" />
+
+**[Watch the 4-minute film of the prototype running itself (MP4)](public/film/karkhana-story.mp4)** · or open the deployed app with `/?autoplay=1`
 
 </div>
 
@@ -73,6 +75,9 @@ The demo plant is a typical **auto-component job shop**: six machines, a hero ve
 
 ## What Karkhana AI does
 
+<img src="docs/media/twins-grid.jpg" alt="Four digital twins: CNC-04 in x-ray, CNC-04 exploded, the compressor with leaking header, the rooftop PV array in thermal view with a hot string" width="100%" />
+<sub>Inside the twins: CNC-04 in x-ray with the failing bearing · CNC-04 exploded into parts · COMP-06 with a leaking air header · PV-ROOF in thermal view with a hot string.</sub>
+
 ```
 listen ──► explain ──► decide ──► approve ──► repair ──► learn ──► grow
 ```
@@ -114,6 +119,11 @@ Karkhana uses AI where it is trustworthy and auditable, and refuses to use it wh
 
 ## A tour of the prototype
 
+### It demonstrates itself
+Nobody needs to present it. **Watch it work** on the landing page (or the top bar, Ctrl K, or `/?autoplay=1`) starts a three-minute film that drives the real app. A cursor moves and clicks, pages scroll, and chapter cards and captions tell the story: the failing bearing, the twin, the stethoscope sound, the diagnosis, the money, the owner's approval, OEE, the demand peak and the before-and-after month. Narration is optional. **`/story`** then plays one month at the plant with and without Karkhana, every number computed by the engines.
+
+<img src="docs/media/plant-flythrough.gif" alt="Autopilot on the plant floor: heat map on, flying to CNC-04" width="100%" />
+
 ### Landing: the story in one scroll
 A pinned, scroll-scrubbed 3D sequence. The CNC-04 turns x-ray, the failing bearing ignites with a live BPFO readout, and the machine explodes into its parts. Then sourced figures, a gallery of real twin renders, a bento of six live instruments running the product's own code, and stacked decision cards.
 
@@ -153,6 +163,23 @@ Four machines and 13 failure scenarios, each moving through normal, degrading, f
 |---|---|
 | <img src="docs/context/screenshots/after/waterfall.png" alt="3D waterfall of envelope spectra over 30 days" /> | <img src="docs/context/screenshots/after/energy-flow.png" alt="Energy Sankey with flowing particles" /> |
 
+### Beyond predictive maintenance
+The same clamp that catches a failing bearing also measures productivity, energy and carbon.
+
+- **OEE from one current clamp** (`/oee`): availability, performance and quality per machine, classified from spindle current alone. It shows the six big losses and replays the day, and a "check against truth" toggle shows how often the classifier is right (about 90 to 94%).
+- **Demand guard** (`/energy`): Indian industrial bills charge for the highest 15-minute demand of the month. The plant peaks when everything restarts after a break; staggering restarts by six minutes takes the peak from 92 to 80 kVA.
+- **Carbon ledger** (`/carbon`): grams of CO₂e per bracket, by operation, for export buyers. It exports a fingerprinted statement. The EU's carbon border mechanism already covers iron and steel.
+- **Machine health record** (`/record`): the owner chooses what to share with a lender, insurer or buyer. It is sealed with a SHA-256 fingerprint, and anyone can verify it.
+- **Andon board** (`/andon`): a shop-floor TV view readable from across the shed.
+- **Listen** (`/signals`): hear the bearing the way a mistri does with a stethoscope.
+- **Follow alerts** (`/floor`): the plant camera flies to the machine an agent flags.
+
+| OEE from a current clamp | Andon board |
+|---|---|
+| <img src="docs/context/screenshots/after/oee.png" alt="OEE workspace with machine rings and the day ribbon" /> | <img src="docs/context/screenshots/after/andon.png" alt="Andon board for a shop-floor TV" /> |
+| **Carbon ledger** | **Machine health record** |
+| <img src="docs/context/screenshots/after/carbon.png" alt="Carbon ledger per bracket" /> | <img src="docs/context/screenshots/after/record.png" alt="Machine health record with fingerprint" /> |
+
 ### From evidence to approval
 | Guided incident walkthrough (`/diagnosis`) | Live agent feed (Agents button) |
 |---|---|
@@ -176,6 +203,11 @@ Four machines and 13 failure scenarios, each moving through normal, degrading, f
 | `/maintenance` | Planned vs breakdown, suppliers, tear-tag approval, repair outcome |
 | `/owner` | Owner phone in Hindi or English, synced across devices |
 | `/flow` | Discrete-event line model with bottleneck by experiment |
+| `/oee` | OEE from a current clamp, with the six big losses |
+| `/carbon` | Carbon ledger per part, with an exportable statement |
+| `/record` | Tamper-evident machine health record |
+| `/andon` | Shop-floor TV board |
+| `/story` | Before and after: one month with and without Karkhana |
 | `/energy` | Energy flows and losses |
 | `/growth` | Rooftop solar on real OSM buildings with PVGIS yield and ROI |
 | `/onboard` | Add a machine by nameplate OCR |
@@ -245,7 +277,7 @@ The full detail is in [docs/context/04-architecture.md](docs/context/04-architec
 npm install
 npm run dev              # http://localhost:3000
 npm run check:engine     # DSP, diagnosis, prognosis, line model and twin scenario checks
-npm run build && npm test  # production build and 22 Playwright smoke tests
+npm run build && npm test  # production build and 27 Playwright smoke tests
 ```
 
 **Deploy to Vercel:** import the repository as a Next.js project. Nothing is required to run it.
@@ -341,6 +373,7 @@ tests/ shots/           Playwright smoke tests and screenshot sweeps
 - A real ESP32 pilot posting to the ingest API.
 - Field validation with owners in Indore and Pithampur.
 - WhatsApp approvals.
+- Unify the Energy Sankey with the shift simulation.
 - Carbon accounting for export buyers.
 - OEE and shift planning.
 - Authentication and roles.

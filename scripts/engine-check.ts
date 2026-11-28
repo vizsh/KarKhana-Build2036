@@ -8,6 +8,7 @@ import { alarmLevel, timeToAlarm } from "../lib/engine/prognosis";
 import { resampleUniform } from "../lib/phone";
 import { simulateLine, speedupGains, DEFAULT_LINE } from "../lib/engine/flow";
 import { TWINS } from "../lib/twins/registry";
+import { simulateShift } from "../lib/engine/shift";
 
 // 1. FFT: a 120 Hz sine of amplitude 0.5 sampled at 12.8 kHz
 const fs = 12800;
@@ -100,4 +101,20 @@ console.log("prognosis and phone checks passed");
       assert.ok(sev > 0.3, `${t.id}/${s.id} fault severity ${sev}`);
     }
   console.log(`twins ok: ${TWINS.length} machines, ${TWINS.reduce((n, t) => n + t.scenarios.length, 0)} scenarios`);
+}
+
+// 9. Shift model: OEE in a plausible range, the classifier agrees with truth, staggering lowers the peak, CNC-04 degrades
+{
+  const n = simulateShift("normal", 0);
+  const d = simulateShift("degraded", 0);
+  const s = simulateShift("degraded", 6);
+  for (const m of n.machines) {
+    assert.ok(m.oee.oee > 0.3 && m.oee.oee < 0.95, `${m.id} OEE ${m.oee.oee}`);
+    assert.ok(m.agreement > 0.85, `${m.id} agreement ${m.agreement}`);
+  }
+  const c4n = n.machines.find((m) => m.id === "cnc-04")!.oee.oee;
+  const c4d = d.machines.find((m) => m.id === "cnc-04")!.oee.oee;
+  assert.ok(c4d < c4n - 0.1, `CNC-04 OEE should fall when degraded (${c4n} -> ${c4d})`);
+  assert.ok(s.peakKVA < d.peakKVA - 3, `stagger lowers the peak (${d.peakKVA} -> ${s.peakKVA})`);
+  console.log(`shift ok: CNC-04 OEE ${c4n.toFixed(2)} -> ${c4d.toFixed(2)}, peak ${d.peakKVA.toFixed(1)} -> ${s.peakKVA.toFixed(1)} kVA with a 6 min stagger`);
 }

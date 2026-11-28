@@ -240,3 +240,58 @@ test("diagnosis shows the 3D spectral waterfall and energy flows animate", async
   const particles = page.locator("svg[aria-label^='Energy flow'] animateMotion");
   expect(await particles.count()).toBeGreaterThan(10);
 });
+
+test("OEE is computed from current and can be checked against truth", async ({ page }) => {
+  await page.goto("/oee");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/Plant OEE today: \d+%/);
+  await page.getByRole("button", { name: /CNC-04 \d+ good/ }).click();
+  await expect(page.getByText(/classifier agrees with the simulated ground truth for \d+%/)).toBeVisible();
+  await page.getByRole("button", { name: "Check against truth" }).click();
+  await expect(page.getByText("top: seen from current · bottom: ground truth")).toBeVisible();
+});
+
+test("demand guard: staggering restarts lowers the billed peak", async ({ page }) => {
+  await page.goto("/energy");
+  const staggered = page.getByText(/Peak, staggered/).locator("..").locator("dd").first();
+  await page.getByLabel("Stagger between machine restarts").fill("0");
+  const atZero = await staggered.textContent();
+  await page.getByLabel("Stagger between machine restarts").fill("6");
+  await expect(staggered).not.toHaveText(atZero ?? "");
+});
+
+test("carbon ledger exports a fingerprinted statement", async ({ page }) => {
+  await page.goto("/carbon");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/g CO₂e per bracket/);
+  const dl = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export the statement" }).click();
+  const file = await dl;
+  expect(file.suggestedFilename()).toMatch(/carbon-statement/);
+});
+
+test("health record issues, verifies and catches tampering", async ({ page }, info) => {
+  await page.goto("/record");
+  const dl = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Issue and download the record" }).click();
+  const file = await dl;
+  const path = info.outputPath("record.json");
+  await file.saveAs(path);
+  const fs = await import("node:fs");
+  await page.getByLabel("Record file to check").setInputFiles(path);
+  await expect(page.getByText(/is intact/)).toBeVisible();
+  const doc = JSON.parse(fs.readFileSync(path, "utf8"));
+  doc.body.machine = "CNC-99";
+  const bad = info.outputPath("tampered.json");
+  fs.writeFileSync(bad, JSON.stringify(doc));
+  await page.getByLabel("Record file to check").setInputFiles(bad);
+  await expect(page.getByText(/does not match its fingerprint/)).toBeVisible();
+});
+
+test("andon board and new controls render", async ({ page }) => {
+  await page.goto("/andon");
+  await expect(page.getByText("Demo Plant 01")).toBeVisible();
+  await expect(page.getByText(/RUNNING|ATTENTION|INSPECT/).first()).toBeVisible();
+  await page.goto("/signals");
+  await expect(page.getByRole("button", { name: "Stethoscope" })).toBeVisible();
+  await page.goto("/floor");
+  await expect(page.getByRole("button", { name: "Follow alerts" })).toBeVisible();
+});

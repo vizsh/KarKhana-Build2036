@@ -6,6 +6,7 @@ import clsx from "clsx";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight, MagnifyingGlass } from "@phosphor-icons/react";
 import { useKarkhana, type InspectMode } from "@/lib/store";
+import { startDemo } from "@/lib/demo/script";
 
 type Item = { id: string; group: string; label: string; hint?: string; keywords?: string; run: () => void };
 
@@ -29,6 +30,8 @@ export function CommandPalette() {
       router.push("/inspect");
     };
     return [
+      { id: "film", group: "Story", label: "Watch the 3-minute story", hint: "autopilot", keywords: "demo film tour movie autoplay", run: startDemo },
+      { id: "story", group: "Story", label: "Before and after", hint: "/story", keywords: "impact roi month savings", run: go("/story") },
       { id: "home", group: "Go to", label: "Landing page", hint: "/", run: go("/") },
       { id: "floor", group: "Go to", label: "Factory floor", hint: "/floor", keywords: "3d shop machines", run: go("/floor") },
       { id: "live", group: "Go to", label: "Live console", hint: "/live", keywords: "oscilloscope telemetry api ingest stream", run: go("/live") },
@@ -38,6 +41,10 @@ export function CommandPalette() {
       { id: "maintenance", group: "Go to", label: "Repair decision", hint: "/maintenance", keywords: "cost work order approve suppliers", run: go("/maintenance") },
       { id: "owner", group: "Go to", label: "Owner phone", hint: "/owner", keywords: "approve mobile hindi", run: go("/owner") },
       { id: "flow", group: "Go to", label: "Line flow simulator", hint: "/flow", keywords: "bottleneck throughput des", run: go("/flow") },
+      { id: "oee", group: "Go to", label: "OEE", hint: "/oee", keywords: "availability performance quality losses", run: go("/oee") },
+      { id: "andon", group: "Go to", label: "Andon screen", hint: "/andon", keywords: "tv kiosk big screen", run: go("/andon") },
+      { id: "carbon", group: "Go to", label: "Carbon ledger", hint: "/carbon", keywords: "co2 cbam emissions export", run: go("/carbon") },
+      { id: "record", group: "Go to", label: "Machine health record", hint: "/record", keywords: "lender finance fingerprint verify", run: go("/record") },
       { id: "energy", group: "Go to", label: "Energy", hint: "/energy", keywords: "sankey kwh idle", run: go("/energy") },
       { id: "growth", group: "Go to", label: "Growth Lab", hint: "/growth", keywords: "solar roof pvgis map", run: go("/growth") },
       { id: "onboard", group: "Go to", label: "Add a machine", hint: "/onboard", keywords: "ocr nameplate", run: go("/onboard") },

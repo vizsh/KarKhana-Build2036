@@ -7,6 +7,7 @@ import { energyModel } from "@/lib/energy";
 import { inr } from "@/lib/engine/decision";
 import { Slide, PanelHead } from "@/components/ui/controls";
 import { ProvenanceMark } from "@/components/world/Marks";
+import { DemandGuard } from "./DemandGuard";
 
 type Node = { id: string; label: string; value: number; col: 0 | 1 | 2; color: string };
 type Link_ = { from: string; to: string; value: number; color: string };
@@ -58,6 +59,10 @@ export function EnergyWorkspace() {
           <ProvenanceMark kind="simulated" />
         </div>
         <Sankey nodes={nodes} links={links} />
+
+        <div className="mt-8">
+          <DemandGuard />
+        </div>
 
         <div className="mt-8">
           <PanelHead>By machine</PanelHead>

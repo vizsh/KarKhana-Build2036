@@ -5,10 +5,11 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowRight, ArrowsOutCardinal, CornersIn, Cube, MapTrifold, Lightning, Thermometer, Waveform, FilmSlate, Fire, Stop } from "@phosphor-icons/react";
+import { ArrowRight, ArrowsOutCardinal, CornersIn, Cube, MapTrifold, Lightning, Thermometer, Waveform, FilmSlate, Fire, Stop, Siren } from "@phosphor-icons/react";
 import { plant } from "@/lib/plant";
 import { useAnalysis, useMachineTag } from "@/lib/useAnalysis";
 import { twinById } from "@/lib/twins/registry";
+import { useFeed } from "@/lib/agents/feed";
 import { Engraved, Plate, PlateField } from "@/components/world/Plate";
 import { InspectionTag } from "@/components/world/Tag";
 import { ProvenanceMark } from "@/components/world/Marks";
@@ -74,6 +75,30 @@ export function FloorWorkspace() {
     });
     return t;
   }, [machines, analysis.sf.tempC]);
+  // follow alerts: when an agent raises an action on a machine, fly there
+  const [follow, setFollow] = useState(false);
+  const latest = useFeed((s) => s.msgs[0]);
+  const [toast, setToast] = useState<{ id: string; text: string; agent: string } | null>(null);
+  const lastSeen = useRef<string | null>(null);
+  useEffect(() => {
+    if (!follow || !latest || latest.id === lastSeen.current || latest.level !== "act") return;
+    lastSeen.current = latest.id;
+    const id = latest.machine.toLowerCase();
+    const m = machines.find((x) => x.id === id);
+    if (!m) return;
+    const t0 = window.setTimeout(() => {
+      setSelectedId(id);
+      setTouring(false);
+      scene.current?.focus(m);
+      setToast({ id: latest.id, text: latest.text, agent: `${latest.agent} · ${latest.machine}` });
+    }, 0);
+    const t1 = window.setTimeout(() => setToast(null), 7000);
+    return () => {
+      window.clearTimeout(t0);
+      window.clearTimeout(t1);
+    };
+  }, [follow, latest, machines]);
+
   const tagged = machines.filter((m) => m.tag !== "ok" && m.tag !== "idle");
   const selected = machines.find((m) => m.id === selectedId) ?? null;
   const twin = selected ? twinById(selected.id) : undefined;
@@ -148,6 +173,7 @@ export function FloorWorkspace() {
         <ViewSwitch view={view} setView={setView} />
         <CtlButton onClick={tour} pressed={touring} icon={touring ? Stop : FilmSlate} label={touring ? "Stop tour" : "Fly-through"} />
         <CtlButton onClick={() => setHeat((h) => !h)} pressed={heat} icon={Fire} label="Heat map" />
+        <CtlButton onClick={() => setFollow((f) => !f)} pressed={follow} icon={Siren} label="Follow alerts" />
         <CtlButton onClick={() => scene.current?.top()} icon={ArrowsOutCardinal} label="Top" />
         <CtlButton
           onClick={() => {
@@ -172,6 +198,17 @@ export function FloorWorkspace() {
           </button>
         ))}
       </div>
+
+      <AnimatePresence>
+        {toast && (
+          <motion.div key={toast.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="glass absolute bottom-24 left-1/2 w-[min(520px,calc(100%-2rem))] -translate-x-1/2 rounded-[14px] px-4 py-3" role="status">
+            <div className="flex items-center gap-2 font-mono text-[10.5px] uppercase text-[#ff9a72]">
+              <Siren size={13} /> {toast.agent}
+            </div>
+            <p className="mt-1 text-[13.5px] leading-snug text-fg">{toast.text}</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {heat && (
         <div className="glass absolute left-1/2 top-4 flex -translate-x-1/2 items-center gap-3 rounded-full px-4 py-1.5 md:top-6">
