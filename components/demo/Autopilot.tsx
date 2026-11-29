@@ -6,6 +6,18 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Pause, Play, SkipForward, X, SpeakerHigh, SpeakerSlash, LinkSimple, Check } from "@phosphor-icons/react";
 import { TOURS, chaptersOf, chapterLink, useDemo, type Step, type TourId } from "@/lib/demo/script";
 import { useKarkhana } from "@/lib/store";
+import { ensureDemoOwner } from "@/lib/session";
+
+/** One shared player for the film's narration: neural voice clips in public/narration/{en,hi}/{chapter}.mp3. */
+let voice: HTMLAudioElement | null = null;
+const player = () => (voice ??= typeof Audio !== "undefined" ? new Audio() : null);
+const stopVoice = () => {
+  const v = player();
+  if (v) {
+    v.pause();
+    v.removeAttribute("src");
+  }
+};
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const norm = (s: string) => s.replace(/\s+/g, " ").trim();
@@ -53,7 +65,15 @@ export function Autopilot() {
   }, [path]);
   useEffect(() => {
     ctl.current.paused = paused;
-  }, [paused]);
+    const v = player();
+    if (!v || !v.src) return;
+    if (paused) v.pause();
+    else if (!v.ended && running) void v.play().catch(() => undefined);
+  }, [paused, running]);
+  useEffect(() => {
+    const v = player();
+    if (v) v.muted = !narrate;
+  }, [narrate]);
 
   // ?autoplay=1 starts the film from any page
   useEffect(() => {
@@ -86,7 +106,7 @@ export function Autopilot() {
 
   useEffect(() => {
     if (!running) {
-      window.speechSynthesis?.cancel();
+      stopVoice();
       return;
     }
     const c = ctl.current;
@@ -114,16 +134,25 @@ export function Autopilot() {
       if (!reduce) setCursor({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
       await hold(reduce ? 100 : 700);
     };
-    const speak = (text: string) => {
-      if (!useDemo.getState().narrate || !("speechSynthesis" in window)) return;
-      window.speechSynthesis.cancel();
-      const hi = useDemo.getState().lang === "hi";
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = hi ? "hi-IN" : "en-IN";
-      const v = window.speechSynthesis.getVoices().find((x) => x.lang.toLowerCase().startsWith(hi ? "hi" : "en-in"));
-      if (v) u.voice = v;
-      u.rate = 1.02;
-      window.speechSynthesis.speak(u);
+    // chapter voiceover: plays alongside the chapter's steps; the chapter ends only when it has finished
+    const narrateChapter = (id: string) => {
+      const v = player();
+      if (!v) return;
+      v.pause();
+      v.src = `/narration/${useDemo.getState().lang}/${id}.mp3`;
+      v.muted = !useDemo.getState().narrate;
+      v.currentTime = 0;
+      // autoplay can be refused before any user gesture: captions still carry the story
+      void v.play().catch(() => undefined);
+    };
+    const voiceDone = async () => {
+      const v = player();
+      const t0 = Date.now();
+      while (v && v.src && !v.ended && c.alive && !c.skip && Date.now() - t0 < 60000) {
+        // not playing and not paused by us means playback was refused or failed
+        if (v.paused && !c.paused && v.currentTime === 0 && Date.now() - t0 > 1500) break;
+        await sleep(150);
+      }
     };
     const run = async (s: Step) => {
       switch (s.t) {
@@ -137,11 +166,12 @@ export function Autopilot() {
         case "caption": {
           const c2 = useDemo.getState().lang === "hi" && s.hi ? s.hi : { title: s.title, body: s.body };
           setCaption(c2);
-          speak(c2.body);
           return;
         }
         case "call":
           if (s.fn === "degraded" && useKarkhana.getState().scenario !== "degraded") useKarkhana.getState().setScenario("degraded");
+          // the hosted demo's owner PIN is public, so the film can approve as the owner
+          if (s.fn === "owner") await ensureDemoOwner();
           return;
         case "scrollBy": {
           const from = window.scrollY;
@@ -202,13 +232,16 @@ export function Autopilot() {
         setProgress(i / list.length);
         setCard(hi ? ch.hi.title : ch.title);
         setCaption(hi ? ch.hi.caption : ch.caption);
-        speak(hi ? ch.hi.narration : ch.narration);
+        narrateChapter(ch.id);
         await hold(1500);
         setCard(null);
         for (const s of ch.steps) {
           if (!c.alive || c.skip) break;
           await run(s);
         }
+        // let the voiceover finish before the next chapter
+        if (c.alive && !c.skip) await voiceDone();
+        if (c.skip) stopVoice();
         // kiosk loop: rest on the andon board, then start again
         if (i === list.length - 1 && c.alive && useDemo.getState().loop) {
           setProgress(1);
@@ -230,6 +263,7 @@ export function Autopilot() {
             : { title: "Explore it yourself", body: "Every screen you just saw is live. Open the plant, pick a twin, or press Ctrl K to jump anywhere." },
         );
         await hold(4000);
+        stopVoice();
         stop();
       }
     })();
@@ -305,7 +339,10 @@ export function Autopilot() {
                 <button type="button" onClick={() => setPaused(!paused)} className="grid h-9 w-9 place-items-center rounded-full text-fg-dim hover:bg-white/[0.07] hover:text-fg" aria-label={paused ? "Resume the film" : "Pause the film"}>
                   {paused ? <Play size={16} weight="fill" /> : <Pause size={16} weight="fill" />}
                 </button>
-                <button type="button" onClick={() => (ctl.current.skip = true)} className="grid h-9 w-9 place-items-center rounded-full text-fg-dim hover:bg-white/[0.07] hover:text-fg" aria-label="Skip to the next chapter">
+                <button type="button" onClick={() => {
+                    ctl.current.skip = true;
+                    stopVoice();
+                  }} className="grid h-9 w-9 place-items-center rounded-full text-fg-dim hover:bg-white/[0.07] hover:text-fg" aria-label="Skip to the next chapter">
                   <SkipForward size={16} weight="fill" />
                 </button>
                 <button type="button" onClick={stop} className="grid h-9 w-9 place-items-center rounded-full text-fg-dim hover:bg-white/[0.07] hover:text-fg" aria-label="Exit the film">

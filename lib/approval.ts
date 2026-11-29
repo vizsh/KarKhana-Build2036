@@ -3,6 +3,7 @@
 import { useKarkhana, type WorkOrder } from "./store";
 import { useAnalysis, useDecision } from "./useAnalysis";
 import { PARTS, QUOTES, inr } from "./engine/decision";
+import { useSession } from "./session";
 
 /** The demo's "today": day 30 of the simulated history (28 Nov 2026). */
 export const DEMO_TODAY = Date.UTC(2026, 10, 28);
@@ -35,6 +36,8 @@ export function usePlan(purchase = true) {
   const active = workOrders.find((w) => w.machineId === "cnc-04" && w.status !== "rejected" && w.status !== "completed" && w.status !== "deferred");
   const last = workOrders.find((w) => w.machineId === "cnc-04");
   const actionable = top.strength >= 0.4;
+  // only a signed-in owner may approve, defer or reject (also enforced by /api/sync)
+  const canApprove = useSession((s) => s.session?.role === "owner");
 
   const parts = PARTS.filter((p) => p.fits.includes(top.componentId));
   const selectedParts = parts.map((p) => {
@@ -63,7 +66,7 @@ export function usePlan(purchase = true) {
   };
 
   const approve = (via: "desk" | "phone" = "desk") => {
-    if (!actionable) return;
+    if (!actionable || !canApprove) return;
     const now = clock();
     const wo: WorkOrder = { ...draft, createdAt: draft.createdAt || now, status: "approved", approvedAt: now, purchaseRequested: purchase };
     upsert(wo); // state changes first
@@ -77,15 +80,17 @@ export function usePlan(purchase = true) {
     useKarkhana.getState().setTagTorn(true);
   };
   const reject = () => {
+    if (!canApprove) return;
     upsert({ ...draft, status: "rejected" });
     log({ machineId: "cnc-04", kind: "decision", text: `Owner rejected the plan for ${top.fault.toLowerCase()}. Monitoring continues.`, simulated: true });
   };
   const defer = () => {
+    if (!canApprove) return;
     upsert({ ...draft, status: "deferred" });
     log({ machineId: "cnc-04", kind: "decision", text: "Owner deferred the decision by one week. Tag remains on the machine.", simulated: true });
   };
 
   const torn = !!active && (active.status === "approved" || active.status === "in-progress");
 
-  return { analysis, result, top, active, last, actionable, draft, partsTotal, approve, reject, defer, torn, slot };
+  return { analysis, result, top, active, last, actionable, canApprove, draft, partsTotal, approve, reject, defer, torn, slot };
 }

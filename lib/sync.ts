@@ -41,7 +41,8 @@ export function startSync() {
     const ops = queue.slice(0, 100);
     try {
       const r = await fetch("/api/sync", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ops }), keepalive: true });
-      if (!r.ok) throw new Error(String(r.status));
+      // 403: the server refused a status change this role may not make; the rest was applied, so drop the batch
+      if (!r.ok && r.status !== 403) throw new Error(String(r.status));
       queue = queue.slice(ops.length);
       useSync.setState({ pending: queue.length, status: "online", lastOkAt: Date.now() });
     } catch {
