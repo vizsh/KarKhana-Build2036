@@ -1,5 +1,6 @@
 "use client";
 
+import { useSession } from "@/lib/session";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -87,6 +88,7 @@ export function OnboardWorkspace() {
   const canNext = [method !== null, form.name.trim().length > 0 && form.type.trim().length > 0, tiers.length > 0, true, true, true][step];
   const tpl = TEMPLATES[template];
 
+  const [serverNote, setServerNote] = useState<string | null>(null);
   const save = () => {
     addMachine({
       id: `m-${Date.now().toString(36)}`,
@@ -97,6 +99,15 @@ export function OnboardWorkspace() {
       createdAt: Date.now(),
     });
     setSaved(true);
+    // owners and supervisors also register the machine on the server, so a device can be bound to it
+    const role = useSession.getState().session?.role;
+    if (role === "owner" || role === "supervisor") {
+      void fetch("/api/v1/machines", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: form.name, type: form.type || "other", maker: form.maker || undefined, model: form.model || undefined, serial: form.serial || undefined, ratedKW: Number(form.ratedKW) || 1, rpm: Number(form.rpm) || 1500 }),
+      }).then((r) => setServerNote(r.ok ? "Registered on the server: add a device key in Machines & devices." : "Saved in this browser; the server did not accept it."));
+    } else setServerNote("Saved in this browser. Sign in as the owner or supervisor to register it on the server.");
   };
 
   return (
@@ -325,6 +336,9 @@ export function OnboardWorkspace() {
                   <p className="flex items-center gap-2 text-[14px] text-ok">
                     <Check size={16} weight="bold" /> {form.name} registered. It appears in the timeline; sensors start once hardware or data is connected.
                   </p>
+                ) : null}
+                {saved ? (
+                  serverNote && <p className="text-[13px] text-fg-dim">{serverNote}</p>
                 ) : (
                   <button type="button" onClick={save} className="mat-aluminium engraved h-11 self-start rounded-[2px] px-6 font-display text-[15px] font-semibold uppercase tracking-[0.08em]">
                     Create machine profile

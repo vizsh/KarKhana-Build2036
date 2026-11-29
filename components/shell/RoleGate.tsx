@@ -3,7 +3,8 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LockSimple, UserCircle } from "@phosphor-icons/react";
+import { LockSimple, UserCircle, Bell } from "@phosphor-icons/react";
+import { startLive, useLive } from "@/lib/live";
 import { ROLE_LABEL, useSession } from "@/lib/session";
 
 /** Loads the role session once per page load. */
@@ -12,7 +13,20 @@ export function SessionBoot() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+  // live tags, alerts and device health from the server (Server-Sent Events)
+  useEffect(() => startLive(), []);
   return null;
+}
+
+/** Bell with the number of open alerts. */
+export function AlertBell() {
+  const open = useLive((s) => s.alerts.filter((a) => !a.ackAt).length);
+  return (
+    <Link href="/alerts" className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-fg-dim hover:bg-white/[0.06] hover:text-fg" aria-label={`Alerts: ${open} open`}>
+      <Bell size={17} />
+      {open > 0 && <span className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-[#e0573b] px-1 font-mono text-[9.5px] font-bold text-white">{open > 99 ? "99+" : open}</span>}
+    </Link>
+  );
 }
 
 /** Notice shown where an approval control sits but the signed-in role is not the owner. */

@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Types
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Engine self-checks
+        run: npm run test:engine
+      - name: Accuracy must not regress
+        run: npm run eval
+      - name: Backend tests (pipeline, security, end-to-end through the routes)
+        run: npm run test:api
+      - name: Build
+        run: npm run build

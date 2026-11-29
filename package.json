@@ -10,7 +10,13 @@
     "test": "playwright test",
     "check:engine": "tsx scripts/engine-check.ts",
     "data:fetch": "python -I scripts/fetch_data.py",
-    "data:sample": "tsx scripts/make-sample.ts"
+    "data:sample": "tsx scripts/make-sample.ts",
+    "test:api": "node --conditions=react-server --import tsx --test tests/api/*.test.mts",
+    "test:engine": "tsx scripts/engine-check.ts",
+    "eval": "tsx scripts/eval-accuracy.ts --check",
+    "migrate": "tsx scripts/migrate.mts",
+    "typecheck": "tsc --noEmit",
+    "sim": "tsx scripts/device-sim.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

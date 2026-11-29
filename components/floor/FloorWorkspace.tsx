@@ -10,6 +10,7 @@ import { plant } from "@/lib/plant";
 import { useAnalysis, useMachineTag } from "@/lib/useAnalysis";
 import { twinById } from "@/lib/twins/registry";
 import { useFeed } from "@/lib/agents/feed";
+import { liveOverride, useLive } from "@/lib/live";
 import { useKarkhana } from "@/lib/store";
 import { Engraved, Plate, PlateField } from "@/components/world/Plate";
 import { InspectionTag } from "@/components/world/Tag";
@@ -59,14 +60,18 @@ export function FloorWorkspace() {
     return () => cancelAnimationFrame(raf);
   }, [view]);
 
+  const liveTags = useLive((st) => st.tags);
+  const liveDevices = useLive((st) => st.devices);
   const machines: FloorMachine[] = useMemo(
     () =>
       plant.machines.map((m) => {
+        const lo = liveOverride(m.id, liveTags, liveDevices);
+        if (lo) return { ...m, tag: lo.tag, running: lo.tag !== "stop", stateNote: lo.note };
         if (m.id === "cnc-04") return { ...m, tag: hero.tag, running: hero.tag !== "stop", stateNote: hero.note || (analysis.tag === "ok" ? "Running within monitored conditions." : analysis.hypotheses[0].fault + ".") };
         if (m.id === "lathe-05") return { ...m, tag: "idle", running: false, stateNote: "Idle: waiting for bar stock (shift plan)." };
         return { ...m, tag: m.state, running: true };
       }),
-    [hero.tag, hero.note, analysis],
+    [hero.tag, hero.note, analysis, liveTags, liveDevices],
   );
   // simulated surface temperatures for the floor heat map
   const temps = useMemo(() => {

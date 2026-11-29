@@ -1,5 +1,6 @@
 "use client";
 
+import { useSession } from "@/lib/session";
 import { useMemo, useState } from "react";
 import clsx from "clsx";
 import { DownloadSimple, SealCheck, SealWarning, UploadSimple, ShieldCheck } from "@phosphor-icons/react";
@@ -55,7 +56,12 @@ export function RecordWorkspace() {
   }, [m, run, on, machineId, hero.tag, analysis, workOrders, timeline]);
 
   const issue = async () => {
-    const doc = await seal({ ...body, issued: new Date().toISOString() });
+    const doc: Awaited<ReturnType<typeof seal>> & { serverRecord?: unknown } = await seal({ ...body, issued: new Date().toISOString() });
+    // the owner's records are also signed by the server's Ed25519 key, which a lender can check
+    if (useSession.getState().session?.role === "owner") {
+      const r = await fetch("/api/v1/records", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: doc.body }) });
+      if (r.ok) doc.serverRecord = (await r.json()).record;
+    }
     const name = `karkhana-health-record-${m.id}.json`;
     download(name, JSON.stringify(doc, null, 2));
     setIssued({ value: doc.fingerprint.value, name });
@@ -66,7 +72,10 @@ export function RecordWorkspace() {
     try {
       const doc = JSON.parse(await f.text());
       const r = await verify(doc);
-      setCheck({ ...r, name: f.name });
+      if (doc.serverRecord?.signature) {
+        const v = await fetch("/api/v1/records/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: doc.serverRecord.body, signature: doc.serverRecord.signature, keyId: doc.serverRecord.keyId }) }).then((x) => x.json()).catch(() => ({ valid: false }));
+        setCheck({ ok: r.ok && v.valid, value: `${r.value} · server signature ${v.valid ? "valid" : "INVALID"}`, name: f.name });
+      } else setCheck({ ...r, name: f.name });
     } catch {
       setCheck({ ok: false, value: "not a valid record", name: f.name });
     }

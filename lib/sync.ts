@@ -80,6 +80,12 @@ export function startSync() {
     timer = window.setTimeout(poll, document.visibilityState === "visible" ? 2500 : 12000);
   };
 
+  // the live stream (lib/live.ts) calls this when the server reports new work orders or events
+  pokeFn = () => {
+    window.clearTimeout(timer);
+    void poll();
+  };
+
   const onVisible = () => {
     if (document.visibilityState === "visible") {
       window.clearTimeout(timer);
@@ -95,6 +101,7 @@ export function startSync() {
     window.clearTimeout(timer);
     document.removeEventListener("visibilitychange", onVisible);
     setOutbox(null);
+    pokeFn = null;
   };
 }
 
@@ -126,4 +133,10 @@ function upload(docs: Doc[]) {
   ];
   if (!ops.length) return;
   void fetch("/api/sync", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ops: ops.slice(0, 100) }) }).catch(() => undefined);
+}
+
+let pokeFn: (() => void) | null = null;
+/** Pull from the server now instead of waiting for the next poll. */
+export function pokeSync() {
+  pokeFn?.();
 }

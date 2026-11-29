@@ -44,9 +44,10 @@ Use ADC1 pins only: ADC2 is unavailable while Wi-Fi is on.
 ## 3. Configure and flash
 
 1. Install the ESP32 board package in the Arduino IDE and the **Adafruit MAX31855** library.
-2. Open `esp32-karkhana.ino` and set `WIFI_SSID`, `WIFI_PASS`, `SERVER`, `MACHINE_ID`, `SPINDLE_RPM` and the bearing geometry (balls, ball diameter, pitch diameter, contact angle) from the spindle maker's data.
-3. Set `VIB_SENS_V_PER_G` to your conditioner's output sensitivity, and `VIB_BIAS_V` / `CT_BIAS_V` to the measured idle voltage at each pin.
-4. Flash, open the Serial Monitor at 115200 baud, and look for `POST … -> 200`.
+2. In the app, sign in as the owner or supervisor, open **Machines & devices**, set the machine's bearing geometry, and create a **device key** (shown once).
+3. Open `esp32-karkhana.ino` and set `WIFI_SSID`, `WIFI_PASS`, `SERVER` and `DEVICE_KEY`. The machine, speed and bearing come from the server, so the same firmware works on every machine.
+4. Set `VIB_SENS_V_PER_G` to your conditioner's output sensitivity, and `VIB_BIAS_V` / `CT_BIAS_V` to the measured idle voltage at each pin.
+5. Flash, open the Serial Monitor at 115200 baud, and look for `ingest … -> 200`. If Wi-Fi drops, batches are queued on flash and sent when it returns.
 
 ## 4. Calibrate (10 minutes)
 
@@ -61,9 +62,10 @@ Use ADC1 pins only: ADC2 is unavailable while Wi-Fi is on.
 2. No hardware yet? Run the virtual node, which sends real CWRU bearing recordings in the same format:
 
 ```
-npx tsx scripts/device-sim.ts --url http://localhost:3000 --source cwru-fault --every 5
-npx tsx scripts/device-sim.ts --url http://localhost:3000 --source cwru-healthy --every 5
+npm run sim -- --url http://localhost:3000 --key <device key> --scenario degrade
 ```
+
+This learns the baseline on healthy CWRU windows, then blends in the outer-race fault: the machine goes OK → INSPECT → ATTENTION on the floor, an alert is raised and a draft job appears. Without a key it posts to the open demo endpoint instead (Live console only).
 
 A healthy window shows the BPFO envelope near 2× the floor; the faulty bearing shows it around 40× to 50×.
 

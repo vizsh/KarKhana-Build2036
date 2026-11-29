@@ -1,0 +1,920 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Karkhana AI plant API",
+  "version": "1.0.0",
+  "description": "Devices, machines, detection, alerts, work, trust and realtime for Karkhana AI."
+ },
+ "servers": [
+  {
+   "url": "https://karkhanabuild2036.vercel.app"
+  }
+ ],
+ "components": {
+  "securitySchemes": {
+   "deviceKey": {
+    "type": "http",
+    "scheme": "bearer",
+    "description": "kk_live_<prefix>_<secret>, created in Machines & devices"
+   },
+   "session": {
+    "type": "apiKey",
+    "in": "cookie",
+    "name": "kk_session"
+   }
+  }
+ },
+ "paths": {
+  "/api/v1/ingest": {
+   "post": {
+    "summary": "Device ingest (batched windows)",
+    "tags": [
+     "Devices"
+    ],
+    "x-auth": "device",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "description": "Authorization: Bearer kk_live_… Body {packets:[{channel,unit,fs,samples[],ts?,rpm?,bearing?}], health?}. Analysed, stored and run through the detection pipeline. Returns per-packet results, the machine's tag and the device's config.",
+    "security": [
+     {
+      "deviceKey": []
+     }
+    ]
+   }
+  },
+  "/api/telemetry": {
+   "post": {
+    "summary": "Open demo ingest (one packet)",
+    "tags": [
+     "Devices"
+    ],
+    "x-auth": "none",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "description": "No key; 60/min per IP; Live console only. OPEN_INGEST=0 turns it off."
+   }
+  },
+  "/api/v1/machines": {
+   "get": {
+    "summary": "Machines with live tag, devices, today's totals",
+    "tags": [
+     "Machines"
+    ],
+    "x-auth": "none",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   },
+   "post": {
+    "summary": "Register a machine",
+    "tags": [
+     "Machines"
+    ],
+    "x-auth": "owner, supervisor",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "description": "{name,type,ratedKW,rpm,bearing?{n,d,D,contactDeg},thresholds?,model?}",
+    "security": [
+     {
+      "session": []
+     }
+    ]
+   }
+  },
+  "/api/v1/machines/{id}": {
+   "get": {
+    "summary": "Machine detail: tag, baselines, devices, 7 days, alerts",
+    "tags": [
+     "Machines"
+    ],
+    "x-auth": "none",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   },
+   "patch": {
+    "summary": "Edit a machine",
+    "tags": [
+     "Machines"
+    ],
+    "x-auth": "owner, supervisor",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "session": []
+     }
+    ]
+   },
+   "delete": {
+    "summary": "Remove a machine and revoke its devices",
+    "tags": [
+     "Machines"
+    ],
+    "x-auth": "owner",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "session": []
+     }
+    ]
+   }
+  },
+  "/api/v1/machines/{id}/readings": {
+   "get": {
+    "summary": "Time series: rms, kurtosis, envelope ratio, state, kW",
+    "tags": [
+     "Machines"
+    ],
+    "x-auth": "none",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "description": "?channel&hours&limit",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/api/v1/machines/{id}/baseline": {
+   "post": {
+    "summary": "Start a new baseline",
+    "tags": [
+     "Machines"
+    ],
+    "x-auth": "owner, supervisor",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "session": []
+     }
+    ]
+   }
+  },
+  "/api/v1/devices": {
+   "get": {
+    "summary": "Devices with health (keys never returned)",
+    "tags": [
+     "Devices"
+    ],
+    "x-auth": "owner, supervisor",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "session": []
+     }
+    ]
+   },
+   "post": {
+    "summary": "Create a device; returns its key once",
+    "tags": [
+     "Devices"
+    ],
+    "x-auth": "owner, supervisor",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "description": "{machineId,name,intervalS?}",
+    "security": [
+     {
+      "session": []
+     }
+    ]
+   }
+  },
+  "/api/v1/devices/{id}": {
+   "patch": {
+    "summary": "Rename, change interval, rotate key",
+    "tags": [
+     "Devices"
+    ],
+    "x-auth": "owner, supervisor",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "description": "{name?,intervalS?,rotateKey?}",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "session": []
+     }
+    ]
+   },
+   "delete": {
+    "summary": "Revoke a device key",
+    "tags": [
+     "Devices"
+    ],
+    "x-auth": "owner, supervisor",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "session": []
+     }
+    ]
+   }
+  },
+  "/api/v1/alerts": {
+   "get": {
+    "summary": "Alerts, newest first",
+    "tags": [
+     "Alerts"
+    ],
+    "x-auth": "none",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "description": "?open=1&limit"
+   }
+  },
+  "/api/v1/alerts/{id}": {
+   "post": {
+    "summary": "Acknowledge an alert",
+    "tags": [
+     "Alerts"
+    ],
+    "x-auth": "any role",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "session": []
+     }
+    ]
+   }
+  },
+  "/api/v1/workorders": {
+   "get": {
+    "summary": "Work orders",
+    "tags": [
+     "Work"
+    ],
+    "x-auth": "none",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "description": "?status&assignee"
+   }
+  },
+  "/api/v1/workorders/{id}": {
+   "patch": {
+    "summary": "assign · approve/defer/reject · start · check · complete",
+    "tags": [
+     "Work"
+    ],
+    "x-auth": "by action",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "description": "approve/defer/reject: owner; assign: owner, supervisor; start, check, complete: any role. Completing removes used parts from stock and restarts the baseline.",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "session": []
+     }
+    ]
+   }
+  },
+  "/api/v1/parts": {
+   "get": {
+    "summary": "Spares with stock and reorder flag",
+    "tags": [
+     "Work"
+    ],
+    "x-auth": "none",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   },
+   "post": {
+    "summary": "Add a spare",
+    "tags": [
+     "Work"
+    ],
+    "x-auth": "owner, supervisor",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "session": []
+     }
+    ]
+   }
+  },
+  "/api/v1/parts/{id}": {
+   "get": {
+    "summary": "Part and stock movements",
+    "tags": [
+     "Work"
+    ],
+    "x-auth": "none",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   },
+   "post": {
+    "summary": "Stock movement (+ received, − used)",
+    "tags": [
+     "Work"
+    ],
+    "x-auth": "any role",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "description": "{qty,reason,workOrderId?}",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "session": []
+     }
+    ]
+   }
+  },
+  "/api/v1/reliability": {
+   "get": {
+    "summary": "MTBF, MTTR and availability per machine",
+    "tags": [
+     "Work"
+    ],
+    "x-auth": "none",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "description": "?days"
+   }
+  },
+  "/api/v1/plant": {
+   "get": {
+    "summary": "Plant settings, live demand, integration status",
+    "tags": [
+     "Plant"
+    ],
+    "x-auth": "none",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   },
+   "patch": {
+    "summary": "Tariff, demand rate, contract kVA, grid factor, voltage, PF",
+    "tags": [
+     "Plant"
+    ],
+    "x-auth": "owner",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "session": []
+     }
+    ]
+   }
+  },
+  "/api/v1/users": {
+   "get": {
+    "summary": "People who can sign in",
+    "tags": [
+     "People"
+    ],
+    "x-auth": "owner",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "session": []
+     }
+    ]
+   },
+   "post": {
+    "summary": "Add a person (phone + PIN, scrypt-hashed)",
+    "tags": [
+     "People"
+    ],
+    "x-auth": "owner",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "description": "{name,phone,role,pin}",
+    "security": [
+     {
+      "session": []
+     }
+    ]
+   }
+  },
+  "/api/v1/users/{id}": {
+   "patch": {
+    "summary": "Change role, reset PIN, disable",
+    "tags": [
+     "People"
+    ],
+    "x-auth": "owner",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "session": []
+     }
+    ]
+   }
+  },
+  "/api/session": {
+   "get": {
+    "summary": "Current session",
+    "tags": [
+     "People"
+    ],
+    "x-auth": "none",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   },
+   "post": {
+    "summary": "Sign in with {phone,pin} or {role,pin}",
+    "tags": [
+     "People"
+    ],
+    "x-auth": "none",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "description": "Rate limited 10/min per IP. Sets an HMAC-signed HttpOnly cookie."
+   },
+   "delete": {
+    "summary": "Sign out",
+    "tags": [
+     "People"
+    ],
+    "x-auth": "none",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/v1/audit": {
+   "get": {
+    "summary": "Hash-chained audit log",
+    "tags": [
+     "Trust"
+    ],
+    "x-auth": "owner, supervisor",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "description": "?entity&id&limit",
+    "security": [
+     {
+      "session": []
+     }
+    ]
+   }
+  },
+  "/api/v1/audit/verify": {
+   "get": {
+    "summary": "Recompute and verify the whole chain",
+    "tags": [
+     "Trust"
+    ],
+    "x-auth": "owner, supervisor",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "session": []
+     }
+    ]
+   }
+  },
+  "/api/v1/records": {
+   "get": {
+    "summary": "Signed records issued",
+    "tags": [
+     "Trust"
+    ],
+    "x-auth": "owner",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "session": []
+     }
+    ]
+   },
+   "post": {
+    "summary": "Sign a health record with the server's Ed25519 key",
+    "tags": [
+     "Trust"
+    ],
+    "x-auth": "owner",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "description": "{body}",
+    "security": [
+     {
+      "session": []
+     }
+    ]
+   }
+  },
+  "/api/v1/records/verify": {
+   "post": {
+    "summary": "Verify a signed record",
+    "tags": [
+     "Trust"
+    ],
+    "x-auth": "none",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "description": "{body,signature,keyId?}"
+   }
+  },
+  "/api/v1/records/public-key": {
+   "get": {
+    "summary": "Ed25519 public key (PEM)",
+    "tags": [
+     "Trust"
+    ],
+    "x-auth": "none",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/v1/stream": {
+   "get": {
+    "summary": "Server-Sent Events: tags, alerts, devices, work orders",
+    "tags": [
+     "Realtime"
+    ],
+    "x-auth": "none",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "description": "EventSource; reconnects every ~50 s and resumes from Last-Event-ID."
+   }
+  },
+  "/api/sync": {
+   "get": {
+    "summary": "Documents changed since a version",
+    "tags": [
+     "Realtime"
+    ],
+    "x-auth": "none",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "description": "?since"
+   },
+   "post": {
+    "summary": "Apply writes from a browser",
+    "tags": [
+     "Realtime"
+    ],
+    "x-auth": "session for status changes",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "session": []
+     }
+    ]
+   }
+  },
+  "/api/v1/metrics": {
+   "get": {
+    "summary": "Ingest/pipeline counters and latency",
+    "tags": [
+     "Ops"
+    ],
+    "x-auth": "owner, supervisor",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "session": []
+     }
+    ]
+   }
+  },
+  "/api/health": {
+   "get": {
+    "summary": "Liveness, store mode, last ingest age, integrations",
+    "tags": [
+     "Ops"
+    ],
+    "x-auth": "none",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/api/cron/maintenance": {
+   "get": {
+    "summary": "Offline checks, retention, morning digest",
+    "tags": [
+     "Ops"
+    ],
+    "x-auth": "Bearer CRON_SECRET",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "description": "?digest=1",
+    "security": [
+     {
+      "session": []
+     }
+    ]
+   }
+  },
+  "/api/ask": {
+   "post": {
+    "summary": "Ask your plant",
+    "tags": [
+     "Assistant"
+    ],
+    "x-auth": "none",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "description": "{question,facts[],history?}"
+   }
+  },
+  "/api/whatsapp/notify": {
+   "post": {
+    "summary": "Send the repair decision to the owner",
+    "tags": [
+     "WhatsApp"
+    ],
+    "x-auth": "owner, supervisor",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "session": []
+     }
+    ]
+   }
+  },
+  "/api/whatsapp/webhook": {
+   "get": {
+    "summary": "Meta verification handshake",
+    "tags": [
+     "WhatsApp"
+    ],
+    "x-auth": "verify token",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "session": []
+     }
+    ]
+   },
+   "post": {
+    "summary": "Owner's button tap (signature checked)",
+    "tags": [
+     "WhatsApp"
+    ],
+    "x-auth": "X-Hub-Signature-256",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "session": []
+     }
+    ]
+   }
+  }
+ }
+}

@@ -18,6 +18,13 @@ export const WorkOrderZ = z.object({
   approvedAt: z.number().optional(),
   outcome: z.object({ finding: z.string().max(300), result: z.string().max(300), at: z.number() }).optional(),
   purchaseRequested: z.boolean().optional(),
+  assignee: z.string().max(60).optional(),
+  priority: z.enum(["low", "normal", "high", "urgent"]).optional(),
+  checklist: z.array(z.object({ text: z.string().max(200), done: z.boolean(), by: z.string().max(60).optional(), at: z.number().optional() })).max(30).optional(),
+  startedAt: z.number().optional(),
+  completedAt: z.number().optional(),
+  timeSpentMin: z.number().min(0).max(100000).optional(),
+  partsUsed: z.array(z.object({ partId: z.string().max(60), qty: z.number().int().min(1).max(1000) })).max(20).optional(),
 });
 
 export const EventZ = z.object({

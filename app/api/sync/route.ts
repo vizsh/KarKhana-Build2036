@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { plantStore, type DocKind } from "@/lib/server/db";
 import { OpsZ } from "@/lib/server/contracts";
 import { read, STATUS_ROLES } from "@/lib/server/session";
+import { audit } from "@/lib/server/security";
 
 /*
   GET  /api/sync?since=N   documents changed after version N (work orders, events, control)
@@ -45,6 +46,9 @@ export async function POST(req: Request) {
       if (op.kind === "workorder" && op.body.status !== "draft" && !(session && STATUS_ROLES[op.body.status]?.includes(session.role))) {
         refused.push(op.body.id);
         continue;
+      }
+      if (op.kind === "workorder" && session && ["approved", "rejected", "deferred", "completed"].includes(op.body.status)) {
+        await audit({ actor: session.name, role: session.role, action: `workorder.${op.body.status}`, entity: "workorder", entityId: op.body.id, data: { via: "app", costPlanned: op.body.costPlanned } });
       }
       if (op.kind === "reset") {
         if (writes.length) version = await store.put(writes.splice(0));
