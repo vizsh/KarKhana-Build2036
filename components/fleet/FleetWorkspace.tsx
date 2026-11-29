@@ -198,7 +198,7 @@ function MachineDetail({ id, onClose, manager, onChanged }: { id: string; onClos
               <tbody>{tag.evidence.map((e) => <tr key={e.label} className="border-t border-white/[0.06]"><td className="py-1 text-fg-dim">{e.label}</td><td className="font-mono text-fg">{e.value}</td><td className="font-mono text-fg-dim">{e.baseline}</td><td className={clsx("font-mono", e.z > 3 ? "text-[#ff8a6b]" : "text-fg-dim")}>{e.z}</td></tr>)}</tbody>
             </table>
           )}
-          {tag.prognosis && <div className="mt-2 text-[12.5px] text-fg-dim">Trend: about <b className="text-fg">{tag.prognosis.lo}–{tag.prognosis.hi} days</b> to the alarm level (fit R² {tag.prognosis.r2}).</div>}
+          {tag.prognosis && <div className="mt-2 text-[12.5px] text-fg-dim">{tag.prognosis.hi < 1 ? <>Trend: <b className="text-fg">already at the alarm level</b></> : <>Trend: about <b className="text-fg">{tag.prognosis.lo}–{tag.prognosis.hi} days</b> to the alarm level</>} (fit R² {Number(tag.prognosis.r2).toFixed(2)}).</div>}
         </div>
       )}
       <div className="mt-4 space-y-2">

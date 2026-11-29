@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-28",
+ "generatedAt": "2026-11-29",
  "command": "npx tsx scripts/eval-accuracy.ts",
  "suites": [
   {
@@ -21,7 +21,7 @@
      "backlash": 60
     }
    },
-   "msPerRun": 167.7392383333333
+   "msPerRun": 146.86210611111113
   },
   {
    "name": "Feed varied ±20%",
@@ -42,7 +42,7 @@
      "backlash": 60
     }
    },
-   "msPerRun": 160.0765155555559
+   "msPerRun": 141.25190333333336
   },
   {
    "name": "Stricter: healthy backlash drifts 4–8 µm",
@@ -63,7 +63,7 @@
      "backlash": 60
     }
    },
-   "msPerRun": 92.295887222223
+   "msPerRun": 77.89402000000013
   }
  ],
  "sweep": [
