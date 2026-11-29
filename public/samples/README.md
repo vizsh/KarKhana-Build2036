@@ -18,16 +18,18 @@ Regenerate with `python -I scripts/make-import-samples.py`.
 
 Computer-rendered images of a turned steel flange, taken from a fixed top-down camera with the same lighting, as at a fixtured inspection station. **They are not photographs.** `golden-reference.png` is the good part that every sample is compared against.
 
-| File | Defect | Expected verdict |
-|---|---|---|
-| `part-0411-good.png` | none (sensor noise only) | pass |
-| `part-0412-scratch.png` | handling scratch | review |
-| `part-0413-pitting.png` | cluster of pits | review |
-| `part-0414-burr.png` | burr on a bolt-hole edge | review |
-| `part-0415-crack.png` | hairline crack from the bore | review |
-| `part-0416-rust.png` | corrosion stain | reject |
-| `part-0417-chatter.png` | chatter marks from tool vibration | reject |
+| File | Defect | Trained model | Golden reference |
+|---|---|---|---|
+| `part-0411-good.png` | none (sensor noise only) | pass | pass |
+| `part-0412-scratch.png` | handling scratch | reject | review |
+| `part-0413-pitting.png` | cluster of pits | reject | review |
+| `part-0414-burr.png` | burr on a bolt-hole edge | reject | review |
+| `part-0415-crack.png` | hairline crack from the bore | reject | review |
+| `part-0416-rust.png` | corrosion stain | review | reject |
+| `part-0417-chatter.png` | chatter marks from tool vibration | reject | reject |
 
-The verdicts are what the prototype's golden-reference method returns for each image (checked with **Inspect all 7**). Thin defects such as the scratch and the crack go to *review* rather than *reject*, because the comparison smooths the image first; that is why a person confirms before a part is scrapped.
+These are the verdicts each method returns (checked with **Inspect all 7**).
+- **Trained model** (the default): a PaDiM-style anomaly model trained in the browser on the 16 good parts in `train/`, which include small shifts, rotations and lighting changes. It catches thin defects such as scratches and cracks that a plain difference smooths away. A broad, faint stain only reaches *review*.
+- **Golden reference**: a smoothed pixel difference against `golden-reference.png`, kept for comparison.
 
 `manifest.json` lists the same information in machine-readable form. Regenerate with `python -I scripts/make-inspection-samples.py`.

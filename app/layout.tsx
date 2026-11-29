@@ -6,7 +6,7 @@ import { StoreSync } from "@/components/shell/StoreSync";
 import { CommandPalette } from "@/components/shell/CommandPalette";
 import { AgentFeed } from "@/components/shell/AgentFeed";
 import { Autopilot } from "@/components/demo/Autopilot";
-import { SessionBoot } from "@/components/shell/RoleGate";
+import { DemoBar, SessionBoot } from "@/components/shell/RoleGate";
 import { AskPanel } from "@/components/assistant/AskPanel";
 import { Copilot } from "@/components/assistant/Copilot";
 
@@ -47,6 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         <StoreSync />
         <TopRail />
+        <DemoBar />
         <div className="flex min-h-0 flex-1 flex-col">{children}</div>
         <CommandPalette />
         <AgentFeed />

@@ -18,10 +18,23 @@ An agentic operating layer for India's small factories. It listens to the machin
 
 | | Link | What you will find |
 |---|---|---|
-| **Live prototype** | **[karkhanabuild2036.vercel.app](https://karkhanabuild2036.vercel.app/)** | The working app. Sign in at [/signin](https://karkhanabuild2036.vercel.app/signin) as Owner with PIN `2036`. [Autoplay tour](https://karkhanabuild2036.vercel.app/?autoplay=1) |
+| **Live prototype** | **[karkhanabuild2036.vercel.app](https://karkhanabuild2036.vercel.app/)** | The working app. **No sign-in needed:** you are signed in as the Owner automatically, with full access. [Autoplay tour](https://karkhanabuild2036.vercel.app/?autoplay=1) |
+| **Proof of the data path** | **[Watch the 80-second clip (MP4)](public/film/real-data-path-proof.mp4)** | A simulated ESP32 streams real CWRU bearing recordings through the authenticated device API. CNC-04 learns its baseline, goes from OK to ATTENTION to STOP, raises alerts and drafts a priced job. Labelled as simulated on screen |
 | **Technical document** | **[Technicality doc (Google Drive)](https://drive.google.com/drive/folders/1sn44LWk4jF24BXoQLihi2QXK70YZO80c?usp=sharing)** | Architecture, data flow, every equation behind the decisions, hardware and costs, setup guide, measured accuracy. The same document is also [in this repository (PDF)](docs/dossier/Karkhana-AI-Technical-Dossier.pdf) |
 | **Research and video** | **[Research document and video (Google Drive)](https://drive.google.com/drive/folders/1f6zmuzG1dse4rR0Bjj_zBFY_mDveb3U5?usp=sharing)** | The overall research behind the idea, and the pitch video |
 | **Try it with sample files** | [public/samples](public/samples) | Real bearing vibration data and machined-part images to test [Import data](https://karkhanabuild2036.vercel.app/data) and [Visual inspection](https://karkhanabuild2036.vercel.app/vision); both screens load them with one click |
+
+### Logins and personas
+
+You land signed in as the **Owner**, which can use every feature. To try another persona, use the **Switch persona** bar under the top menu, or open [/signin](https://karkhanabuild2036.vercel.app/signin). Each persona signs in with one click, and the PINs are shown on screen.
+
+| Persona | PIN | Who it is | What it can do |
+|---|---|---|---|
+| **Owner** (main persona) | `2036` | The shop owner | **Everything.** Every screen and action, including approving repairs (spending), plant settings, team accounts and signed records |
+| **Supervisor** | `1111` | Runs the floor | Machines, device keys, baselines, alerts, assigning jobs, spares, audit log. Cannot approve spending or change plant settings |
+| **Mistri** | `2222` | Technician on the machine | Alerts, starting jobs, checklists, completing jobs with parts used. Cannot assign jobs or approve spending |
+
+Signing in by hand: choose the role, then type its PIN (digits only, for example `2036`). No phone number or name is needed.
 
 **A five-minute path through the prototype:**
 1. [Floor](https://karkhanabuild2036.vercel.app/floor): the 3D plant, with a live tag on each machine.
@@ -29,7 +42,7 @@ An agentic operating layer for India's small factories. It listens to the machin
 3. [Maintenance](https://karkhanabuild2036.vercel.app/maintenance): the repair priced against the breakdown, in rupees.
 4. [Jobs](https://karkhanabuild2036.vercel.app/jobs): approval, assignment, checklists, spares and reliability.
 5. [Machines & devices](https://karkhanabuild2036.vercel.app/machines): the real sensor path, with device keys, baselines and live tags.
-6. [Visual inspection](https://karkhanabuild2036.vercel.app/vision) and [Import data](https://karkhanabuild2036.vercel.app/data), using the sample files.
+6. [Visual inspection](https://karkhanabuild2036.vercel.app/vision): an anomaly model trained in your browser on 16 good parts. Press **Inspect all 7** to run it on the sample parts. Then [Import data](https://karkhanabuild2036.vercel.app/data), using the sample files.
 7. [Learn](https://karkhanabuild2036.vercel.app/learn): the sensors and the maths, explained.
 8. **Ask**, in the top bar: questions in English, Hindi or Hinglish. The assistant can also drive the app for you.
 
