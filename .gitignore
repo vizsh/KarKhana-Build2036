@@ -71,3 +71,4 @@ docs/report/
 docs/deck/photos/
 docs/deck/build-deck.py
 !.env.example
+docs/dossier/dossier.html
