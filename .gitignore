@@ -70,3 +70,4 @@ docs/report/build/sections.json
 docs/report/
 docs/deck/photos/
 docs/deck/build-deck.py
+!.env.example

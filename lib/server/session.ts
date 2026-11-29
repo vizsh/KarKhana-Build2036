@@ -15,7 +15,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 export type Role = "owner" | "supervisor" | "mistri";
 export const ROLES: Role[] = ["owner", "supervisor", "mistri"];
-export type Session = { role: Role; name: string; exp: number };
+export type Session = { role: Role; name: string; exp: number; userId?: string; plantId: string };
 
 const COOKIE = "kk_session";
 const TTL_S = 60 * 60 * 12;
@@ -47,8 +47,8 @@ export function checkPin(role: Role, pin: string) {
   return !!want && safeEqual(want, pin);
 }
 
-export function issue(role: Role, name: string) {
-  const s: Session = { role, name: name.slice(0, 40), exp: Math.floor(Date.now() / 1000) + TTL_S };
+export function issue(role: Role, name: string, userId?: string, plantId = "plant-01") {
+  const s: Session = { role, name: name.slice(0, 40), exp: Math.floor(Date.now() / 1000) + TTL_S, userId, plantId };
   const payload = b64(JSON.stringify(s));
   return { value: `${payload}.${sign(payload)}`, maxAge: TTL_S, session: s };
 }
@@ -62,7 +62,7 @@ export function read(req: Request): Session | null {
   try {
     const s = JSON.parse(Buffer.from(payload, "base64url").toString()) as Session;
     if (!ROLES.includes(s.role) || s.exp < Date.now() / 1000) return null;
-    return s;
+    return { ...s, plantId: s.plantId ?? "plant-01" };
   } catch {
     return null;
   }
@@ -82,3 +82,11 @@ export const STATUS_ROLES: Record<string, Role[]> = {
   "in-progress": ["owner", "supervisor", "mistri"],
   completed: ["owner", "supervisor", "mistri"],
 };
+
+/** Route guard: the session if its role is allowed, else a ready 401/403 response. */
+export function requireRole(req: Request, roles: Role[]): Session | Response {
+  const s = read(req);
+  if (!s) return new Response(JSON.stringify({ error: "Sign in first" }), { status: 401, headers: { "content-type": "application/json" } });
+  if (!roles.includes(s.role)) return new Response(JSON.stringify({ error: `This needs the ${roles.join(" or ")} role` }), { status: 403, headers: { "content-type": "application/json" } });
+  return s;
+}

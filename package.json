@@ -10,7 +10,13 @@
     "test": "playwright test",
     "check:engine": "tsx scripts/engine-check.ts",
     "data:fetch": "python -I scripts/fetch_data.py",
-    "data:sample": "tsx scripts/make-sample.ts"
+    "data:sample": "tsx scripts/make-sample.ts",
+    "test:api": "node --conditions=react-server --import tsx --test tests/api/*.test.mts",
+    "test:engine": "tsx scripts/engine-check.ts",
+    "eval": "tsx scripts/eval-accuracy.ts --check",
+    "migrate": "tsx scripts/migrate.mts",
+    "typecheck": "tsc --noEmit",
+    "sim": "tsx scripts/device-sim.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
@@ -23,7 +29,6 @@
     "@react-three/rapier": "^2.2.0",
     "clsx": "^2.1.1",
     "gsap": "^3.15.1",
-    "katex": "^0.19.1",
     "lenis": "^1.3.29",
     "maplibre-gl": "^6.20.0",
     "motion": "^14.14.0",
@@ -32,18 +37,18 @@
     "postprocessing": "^6.39.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "react-markdown": "^10.1.0",
-    "remark-gfm": "^4.0.1",
     "server-only": "^0.0.1",
     "tesseract.js": "^7.0.0",
     "three": "^0.187.0",
     "zod": "^4.6.7",
-    "zustand": "^5.1.0"
+    "zustand": "^5.1.0",
+    "katex": "^0.19.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/katex": "^0.16.8",
     "@types/node": "^20",
     "@types/papaparse": "^5.5.2",
     "@types/react": "^19",
@@ -53,6 +58,7 @@
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
-    "typescript": "^5"
+    "typescript": "^5",
+    "@types/katex": "^0.16.8"
   }
 }

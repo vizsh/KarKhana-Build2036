@@ -33,6 +33,11 @@ import {
   FilmStrip,
   ChatCircleText,
   ShieldCheck,
+  Cpu,
+  BellRinging,
+  Toolbox,
+  GearSix,
+  Code,
   GraduationCap,
 } from "@phosphor-icons/react";
 import { openPalette } from "./CommandPalette";
@@ -40,7 +45,7 @@ import { startDemo } from "@/lib/demo/script";
 import { useKarkhana } from "@/lib/store";
 import { useFeed } from "@/lib/agents/feed";
 import { SyncBadge } from "./SyncBadge";
-import { RoleChip } from "./RoleGate";
+import { RoleChip, AlertBell } from "./RoleGate";
 import { openAsk } from "@/components/assistant/AskPanel";
 
 type Item = { href: string; label: string; desc: string; icon: typeof Cube; match?: string };
@@ -73,6 +78,16 @@ const GROUPS: { label: string; items: Item[] }[] = [
       { href: "/maintenance", label: "Repair decision", desc: "Planned versus breakdown, in rupees", icon: Wrench },
       { href: "/owner", label: "Owner phone", desc: "Approve in Hindi or English", icon: DeviceMobile },
       { href: "/record", label: "Health record", desc: "Tamper-evident history for lenders", icon: Seal },
+    ],
+  },
+  {
+    label: "Operate",
+    items: [
+      { href: "/machines", label: "Machines & devices", desc: "Live sensors, keys, baselines, history", icon: Cpu },
+      { href: "/alerts", label: "Alerts", desc: "Raised by the server pipeline", icon: BellRinging },
+      { href: "/jobs", label: "Jobs", desc: "Work orders, spares, reliability", icon: Toolbox },
+      { href: "/settings", label: "Settings", desc: "Plant, people, audit chain", icon: GearSix },
+      { href: "/developers", label: "Developers", desc: "Plant API and device ingest", icon: Code },
     ],
   },
   {
@@ -182,6 +197,7 @@ export function TopRail() {
         <button type="button" onClick={() => openAsk()} className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] text-fg-dim hover:bg-white/[0.06] hover:text-fg" aria-label="Ask your plant">
           <ChatCircleText size={16} /> <span className="hidden lg:inline">Ask</span>
         </button>
+        <AlertBell />
         <RoleChip />
         <div role="group" aria-label="Demo condition" className="hidden items-center rounded-full border border-white/10 p-0.5 sm:flex">
           {(["normal", "degraded"] as const).map((s) => (

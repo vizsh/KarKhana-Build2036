@@ -23,6 +23,13 @@ export type WorkOrder = {
   approvedAt?: number;
   outcome?: { finding: string; result: string; at: number };
   purchaseRequested?: boolean;
+  assignee?: string;
+  priority?: "low" | "normal" | "high" | "urgent";
+  checklist?: { text: string; done: boolean; by?: string; at?: number }[];
+  startedAt?: number;
+  completedAt?: number;
+  timeSpentMin?: number;
+  partsUsed?: { partId: string; qty: number }[];
 };
 
 export type TimelineEvent = {

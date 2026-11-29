@@ -301,6 +301,18 @@ Maps, geocoding, buildings and PVGIS use public services that need no key.
 - **Ask your plant**: a side panel (top bar, "Ask") that answers in English or Hindi, by text or voice, only from the engine's facts, citing each one. Uses Claude Opus 5.5 with server-side refusal fallback when `ANTHROPIC_API_KEY` is set.
 - **Real hardware**: ESP32 firmware in `firmware/esp32-karkhana/`, wiring, calibration and a proof-clip shot list in [docs/hardware](docs/hardware/README.md), and `scripts/device-sim.ts` to stream real CWRU bearing windows into `/live` without hardware.
 
+## Real data path and operations
+
+Real devices now drive the product end to end ([details](docs/context/13-backend.md)):
+
+- **Device ingest** `POST /api/v1/ingest` with a per-device key (shown once, stored hashed, revocable): batched vibration, current and temperature windows plus device health.
+- **Server pipeline**: per-machine baselines for each operating state, robust z-scores, a debounced tag state machine with hysteresis, prognosis on stored history, OEE time-in-state and energy from the current clamp, and a 15-minute demand guard.
+- **Alerts and work**: escalations raise alerts, draft a priced work order and message the owner on WhatsApp; **Jobs** covers assignment, checklists, completion with parts taken from the spares shelf, and MTBF/MTTR.
+- **Machines & devices** page with live tags, baseline progress, 72-hour history charts and device health; **Alerts**, **Jobs**, **Settings** (plant, people, audit chain, metrics) and **Developers** (OpenAPI).
+- **Trust**: named accounts (phone + scrypt-hashed PIN), server-side role checks, a hash-chained audit log with verification, Ed25519-signed health records, rate limits.
+- **Realtime and ops**: Server-Sent Events, daily cron (offline sensors, retention, WhatsApp morning summary), metrics, versioned Postgres migrations, CI with an accuracy guard and end-to-end backend tests.
+- **Firmware v2** with the device key, NTP timestamps, an offline queue on flash and over-the-air updates; `npm run sim` streams real CWRU bearing data through the whole path without hardware.
+
 ## Backend and APIs
 
 | Route | What it does |
@@ -313,7 +325,8 @@ Maps, geocoding, buildings and PVGIS use public services that need no key.
 | `GET/POST /api/whatsapp/webhook` | Meta verification and the owner's button tap (signature and sender checked) |
 | `POST /api/telemetry` | One device packet (up to 65,536 samples). The server runs the product's DSP and stores the channel's latest summary. |
 | `GET /api/telemetry` | Latest summary per machine and channel |
-| `GET /api/health` | Liveness, storage mode and version |
+| `GET /api/health` | Liveness, storage mode, last ingest age, integrations |
+| `/api/v1/*` | Machines, devices, ingest, alerts, work orders, parts, reliability, plant, users, audit, records, stream, metrics: see `/developers` or `public/openapi.json` |
 | `GET /api/pvgis`, `/api/geocode`, `/api/buildings` | Proxies for PVGIS, Nominatim and Overpass, with fallbacks |
 
 ```bash

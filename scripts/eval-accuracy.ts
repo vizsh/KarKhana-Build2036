@@ -82,3 +82,16 @@ const oee = simulateShift("normal", 6).machines.map((m) => ({ id: m.id, name: m.
 
 writeFileSync("public/data/eval.json", JSON.stringify({ generatedAt: new Date().toISOString().slice(0, 10), command: "npx tsx scripts/eval-accuracy.ts", suites, sweep, early, cwru, cwruThreshold: 6, oee }, null, 1));
 console.log("wrote public/data/eval.json");
+// CI guard: fail if accuracy regresses below the published figures
+if (process.argv.includes("--check")) {
+  const fails: string[] = [];
+  if (suites[0].accuracy < 0.97) fails.push(`matched accuracy ${suites[0].accuracy}`);
+  if (suites[0].missed > 0) fails.push(`${suites[0].missed} faults missed`);
+  const [h, f] = cwru;
+  if (Math.max(...h.ratios) >= 6 || Math.min(...f.ratios) < 6) fails.push("CWRU windows no longer separate at 6×");
+  if (fails.length) {
+    console.error("ACCURACY CHECK FAILED:", fails.join("; "));
+    process.exit(1);
+  }
+  console.log("accuracy check passed");
+}

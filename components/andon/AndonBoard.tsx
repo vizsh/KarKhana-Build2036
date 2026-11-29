@@ -10,6 +10,7 @@ import { useAnalysis, useMachineTag } from "@/lib/useAnalysis";
 import { useKarkhana } from "@/lib/store";
 import { simulateShift, START_H, END_H } from "@/lib/engine/shift";
 import { useFeed } from "@/lib/agents/feed";
+import { liveOverride, useLive } from "@/lib/live";
 import { startDemo, useDemo } from "@/lib/demo/script";
 
 const TONE: Record<string, { bg: string; fg: string; word: string }> = {
@@ -56,8 +57,11 @@ export function AndonBoard() {
     return () => window.clearInterval(id);
   }, []);
 
+  const liveTags = useLive((st) => st.tags);
+  const liveDevices = useLive((st) => st.devices);
   const tiles = plant.machines.map((m) => {
-    const state = m.id === "cnc-04" ? hero.tag : m.id === "lathe-05" ? "idle" : m.state;
+    const lo = liveOverride(m.id, liveTags, liveDevices);
+    const state = lo ? lo.tag : m.id === "cnc-04" ? hero.tag : m.id === "lathe-05" ? "idle" : m.state;
     const run = shift.machines.find((x) => x.id === m.id);
     return { id: m.id, name: m.name, state, oee: run?.oee.oee, good: run ? run.parts - run.rejects : undefined };
   });

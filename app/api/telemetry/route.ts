@@ -2,10 +2,13 @@ import { NextResponse } from "next/server";
 import { plantStore } from "@/lib/server/db";
 import { TelemetryZ, type TelemetrySummary } from "@/lib/server/contracts";
 import { summarise } from "@/lib/server/telemetry";
+import { clientIp, rateLimit, tooMany } from "@/lib/server/security";
 
 /*
-  POST /api/telemetry   ingest one packet from a device: validated, analysed with the
-                        product's DSP on the server, and stored as the channel's latest summary.
+  POST /api/telemetry   open demo ingest (no key, 60 a minute per IP): one packet, analysed with the
+                        product's DSP and stored as the channel's latest summary. It does not move
+                        tags or raise alerts; authenticated devices use /api/v1/ingest for that.
+                        Set OPEN_INGEST=0 to turn it off.
   GET  /api/telemetry   latest summary per machine and channel.
 
   Example:
@@ -14,6 +17,10 @@ import { summarise } from "@/lib/server/telemetry";
 */
 
 export async function POST(req: Request) {
+  // the open endpoint is for demos and quick tests; real devices use /api/v1/ingest with a key
+  if (process.env.OPEN_INGEST === "0") return NextResponse.json({ error: "Open ingest is off on this server. Use POST /api/v1/ingest with a device key." }, { status: 403 });
+  const rl = rateLimit(`telemetry:${clientIp(req)}`, 60);
+  if (!rl.ok) return tooMany(rl.retryAfterS);
   const len = Number(req.headers.get("content-length") ?? 0);
   if (len > 1_500_000) return NextResponse.json({ error: "Payload too large: send at most 65,536 samples" }, { status: 413 });
   let json: unknown;

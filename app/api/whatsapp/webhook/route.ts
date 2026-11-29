@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { plantStore } from "@/lib/server/db";
 import { parseReply, sendText, signatureOk, waConfig } from "@/lib/server/whatsapp";
+import { audit } from "@/lib/server/security";
 
 /*
   WhatsApp Cloud API webhook.
@@ -54,6 +55,7 @@ export async function POST(req: Request) {
     { kind: "workorder", id: reply.woId, body: next },
     { kind: "event", id: `ev-wa-reply-${reply.woId}-${now}`, body: { id: `ev-wa-reply-${reply.woId}-${now}`, at: now, machineId: String(wo.machineId), kind: status === "approved" ? "approval" : "decision", text, simulated: false } },
   ]);
+  await audit({ actor: `owner (+${reply.from.slice(0, 2)}…${reply.from.slice(-4)})`, role: "owner", action: `workorder.${status}`, entity: "workorder", entityId: reply.woId, data: { via: "whatsapp" } });
   await sendText(reply.from, status === "approved" ? `✅ Approved. ${reply.woId} is scheduled for ${String(wo.window)}. The supervisor has been notified.` : status === "deferred" ? `⏸ Deferred by one week. Karkhana keeps watching ${String(wo.machineId).toUpperCase()}.` : `✖ Rejected. Monitoring continues.`).catch(() => undefined);
   return NextResponse.json({ ok: true });
 }
