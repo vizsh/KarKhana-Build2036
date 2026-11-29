@@ -1,0 +1,48 @@
+{
+  "part": "Turned steel flange, 6 bolt holes",
+  "camera": "fixed, top-down, diffuse light from upper left",
+  "note": "Computer-rendered images for testing the inspection screen, not photographs.",
+  "reference": "golden-reference.png",
+  "samples": [
+    {
+      "file": "golden-reference.png",
+      "expected": "pass",
+      "defect": "Golden reference: a good part, used as the comparison image"
+    },
+    {
+      "file": "part-0411-good.png",
+      "expected": "pass",
+      "defect": "Good part from the same batch (small sensor-noise differences only)"
+    },
+    {
+      "file": "part-0412-scratch.png",
+      "expected": "review",
+      "defect": "Handling scratch across the turned face"
+    },
+    {
+      "file": "part-0413-pitting.png",
+      "expected": "review",
+      "defect": "Cluster of pits (porosity) in the lower-left face"
+    },
+    {
+      "file": "part-0414-burr.png",
+      "expected": "review",
+      "defect": "Burr left on a bolt-hole edge"
+    },
+    {
+      "file": "part-0415-crack.png",
+      "expected": "review",
+      "defect": "Hairline crack running out from the bore"
+    },
+    {
+      "file": "part-0416-rust.png",
+      "expected": "reject",
+      "defect": "Corrosion stain from coolant left on the part"
+    },
+    {
+      "file": "part-0417-chatter.png",
+      "expected": "reject",
+      "defect": "Chatter marks: tool vibration during turning"
+    }
+  ]
+}
