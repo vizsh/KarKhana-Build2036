@@ -15,6 +15,34 @@ const SAMPLES: Sample[] = [
   { id: "burr", label: "Part 0414", defect: "burr" },
 ];
 
+const REPO = "/samples/inspection";
+const REPO_PARTS = [
+  { file: "part-0411-good.png", label: "Part 0411", note: "good part" },
+  { file: "part-0412-scratch.png", label: "Part 0412", note: "scratch" },
+  { file: "part-0413-pitting.png", label: "Part 0413", note: "pitting" },
+  { file: "part-0414-burr.png", label: "Part 0414", note: "burr" },
+  { file: "part-0415-crack.png", label: "Part 0415", note: "crack" },
+  { file: "part-0416-rust.png", label: "Part 0416", note: "corrosion" },
+  { file: "part-0417-chatter.png", label: "Part 0417", note: "chatter marks" },
+];
+
+/** Load an image URL into ImageData at the inspection size. */
+function loadImageData(src: string) {
+  return new Promise<{ data: ImageData; url: string }>((resolve, reject) => {
+    const im = new Image();
+    im.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = c.height = SIZE;
+      const g = c.getContext("2d")!;
+      const s = Math.max(SIZE / im.width, SIZE / im.height);
+      g.drawImage(im, (SIZE - im.width * s) / 2, (SIZE - im.height * s) / 2, im.width * s, im.height * s);
+      resolve({ data: g.getImageData(0, 0, SIZE, SIZE), url: c.toDataURL() });
+    };
+    im.onerror = reject;
+    im.src = src;
+  });
+}
+
 type HistoryRow = { at: number; name: string; category: string; verdict: string; score: number; method: string };
 
 function imageDataFromDraw(defect: Defect, seed: number) {
@@ -26,7 +54,9 @@ function imageDataFromDraw(defect: Defect, seed: number) {
 }
 
 export function VisionWorkspace() {
-  const [category, setCategory] = useState<"flange" | "upload">("flange");
+  const [category, setCategory] = useState<"repo" | "flange" | "upload">("repo");
+  const [repoFile, setRepoFile] = useState(REPO_PARTS[1].file);
+  const [batch, setBatch] = useState(false);
   const [sampleId, setSampleId] = useState("scratch");
   const [upload, setUpload] = useState<{ name: string; data: ImageData; url: string } | null>(null);
   const [result, setResult] = useState<InspectionResult | null>(null);
@@ -35,8 +65,29 @@ export function VisionWorkspace() {
   const [history, setHistory] = useState<HistoryRow[]>([]);
   const heat = useRef<HTMLCanvasElement>(null);
 
+  const inspectRepo = async (file: string) => {
+    const part = REPO_PARTS.find((x) => x.file === file)!;
+    const [test, ref] = await Promise.all([loadImageData(`${REPO}/${file}`), loadImageData(`${REPO}/golden-reference.png`)]);
+    const r = compareToReference(test.data, ref.data);
+    setResult(r);
+    setCurrent({ url: test.url, name: `${part.label} (${file})` });
+    setHistory((h) => [{ at: Date.now(), name: part.label, category: `Repo sample: ${part.note}`, verdict: r.verdict, score: r.score, method: "reference" }, ...h].slice(0, 12));
+  };
+
+  const inspectAll = async () => {
+    setBatch(true);
+    for (const p of REPO_PARTS) {
+      setRepoFile(p.file);
+      await inspectRepo(p.file);
+      await new Promise((r) => setTimeout(r, 350));
+    }
+    setBatch(false);
+  };
+
   const inspect = () => {
-    if (category === "flange") {
+    if (category === "repo") {
+      void inspectRepo(repoFile);
+    } else if (category === "flange") {
       const s = SAMPLES.find((x) => x.id === sampleId)!;
       const test = imageDataFromDraw(s.defect, 3);
       const ref = imageDataFromDraw("none", 3);
@@ -96,8 +147,12 @@ export function VisionWorkspace() {
       <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex flex-col gap-6">
           <div className="flex flex-wrap items-center gap-3">
-            <Keys label="Category" size="sm" value={category} onChange={(c) => { setCategory(c); setResult(null); setCurrent(null); }} options={[{ value: "flange", label: "Turned flange" }, { value: "upload", label: "Your image" }]} />
-            {category === "flange" ? (
+            <Keys label="Category" size="sm" value={category} onChange={(c) => { setCategory(c); setResult(null); setCurrent(null); }} options={[{ value: "repo", label: "Sample parts" }, { value: "flange", label: "Drawn flange" }, { value: "upload", label: "Your image" }]} />
+            {category === "repo" ? (
+              <button type="button" onClick={() => void inspectAll()} disabled={batch} className="inline-flex h-8 items-center gap-1.5 rounded-[2px] border border-[var(--rule)] px-3 font-display text-[12.5px] font-semibold uppercase tracking-[0.06em] text-fg hover:bg-graphite-3 disabled:opacity-50">
+                {batch ? "Inspecting the batch…" : "Inspect all 7"}
+              </button>
+            ) : category === "flange" ? (
               <Keys label="Sample part" size="sm" value={sampleId} onChange={(v) => { setSampleId(v); setResult(null); setCurrent(null); }} options={SAMPLES.map((s) => ({ value: s.id, label: s.label }))} />
             ) : (
               <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[2px] border border-[var(--rule)] px-3 font-display text-[12.5px] font-semibold uppercase tracking-[0.06em] text-fg hover:bg-graphite-3">
@@ -110,10 +165,21 @@ export function VisionWorkspace() {
             </button>
           </div>
 
+          {category === "repo" && (
+            <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+              {REPO_PARTS.map((p) => (
+                <button key={p.file} type="button" onClick={() => { setRepoFile(p.file); setResult(null); setCurrent(null); }} className={clsx("group flex flex-col items-center gap-1 border p-1 transition-colors", repoFile === p.file ? "border-signal" : "border-[var(--rule)] hover:bg-graphite-2")}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`${REPO}/${p.file}`} alt={`${p.label}, ${p.note}`} className="aspect-square w-full" />
+                  <span className="font-mono text-[10px] text-fg-dim">{p.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <figure>
               <figcaption className="mb-1.5 flex items-center justify-between font-mono text-[10.5px] text-fg-dim">
-                <span>{current?.name ?? (category === "flange" ? "Select Inspect to image the part" : "No image yet")}</span>
+                <span>{current?.name ?? (category === "upload" ? "No image yet" : "Select Inspect to image the part")}</span>
                 <label className="flex items-center gap-1.5">
                   <input type="checkbox" checked={overlay} onChange={(e) => setOverlay(e.target.checked)} className="accent-[var(--signal)]" /> heatmap
                 </label>
@@ -140,6 +206,13 @@ export function VisionWorkspace() {
                   <RefImage />
                 </figure>
               )}
+              {category === "repo" && (
+                <figure>
+                  <figcaption className="mb-1.5 font-mono text-[10.5px] text-fg-dim">Golden reference (golden-reference.png)</figcaption>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`${REPO}/golden-reference.png`} alt="Golden reference flange" className="aspect-square w-full max-w-[220px]" />
+                </figure>
+              )}
               {result && (
                 <div className={clsx("px-4 py-3", result.verdict === "pass" ? "instrument" : "mat-paper text-ink")}>
                   <div className="flex items-baseline justify-between">
@@ -162,7 +235,7 @@ export function VisionWorkspace() {
           <div>
             <PanelHead aside={<ProvenanceMark kind="calculated" />}>Method and limits</PanelHead>
             <ul className="mt-2 flex flex-col gap-1.5 text-[13px] leading-snug text-fg-dim">
-              <li>Sample parts are synthetic renderings of a turned flange, drawn in the browser; defects are drawn on purpose.</li>
+              <li>Sample parts are computer-rendered images of a turned steel flange from a fixed camera (public/samples/inspection in the repository), not photographs. Defects are drawn on purpose; manifest.json lists the expected verdicts.</li>
               <li>With a golden reference, the result is a smoothed pixel difference. It needs fixed lighting and fixturing to work on real parts.</li>
               <li>For your own images there is no reference, so a local-contrast method flags scratches and pits but also reacts to texture and edges.</li>
               <li>A production system would use a model trained on good parts (for example PatchCore on MVTec AD-style data). That is not integrated here.</li>

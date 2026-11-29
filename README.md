@@ -14,6 +14,26 @@ An agentic operating layer for India's small factories. It listens to the machin
 
 </div>
 
+## For the judges: start here
+
+| | Link | What you will find |
+|---|---|---|
+| **Live prototype** | **[karkhanabuild2036.vercel.app](https://karkhanabuild2036.vercel.app/)** | The working app. Sign in at [/signin](https://karkhanabuild2036.vercel.app/signin) as Owner with PIN `2036`. [Autoplay tour](https://karkhanabuild2036.vercel.app/?autoplay=1) |
+| **Technical document** | **[Technicality doc (Google Drive)](https://drive.google.com/drive/folders/1sn44LWk4jF24BXoQLihi2QXK70YZO80c?usp=sharing)** | Architecture, data flow, every equation behind the decisions, hardware and costs, setup guide, measured accuracy. The same document is also [in this repository (PDF)](docs/dossier/Karkhana-AI-Technical-Dossier.pdf) |
+| **Research and video** | **[Research document and video (Google Drive)](https://drive.google.com/drive/folders/1f6zmuzG1dse4rR0Bjj_zBFY_mDveb3U5?usp=sharing)** | The overall research behind the idea, and the pitch video |
+| **Try it with sample files** | [public/samples](public/samples) | Real bearing vibration data and machined-part images to test [Import data](https://karkhanabuild2036.vercel.app/data) and [Visual inspection](https://karkhanabuild2036.vercel.app/vision); both screens load them with one click |
+
+**A five-minute path through the prototype:**
+1. [Floor](https://karkhanabuild2036.vercel.app/floor): the 3D plant, with a live tag on each machine.
+2. [Diagnosis](https://karkhanabuild2036.vercel.app/diagnosis): why CNC-04 is flagged, with evidence and the charts that prove it.
+3. [Maintenance](https://karkhanabuild2036.vercel.app/maintenance): the repair priced against the breakdown, in rupees.
+4. [Jobs](https://karkhanabuild2036.vercel.app/jobs): approval, assignment, checklists, spares and reliability.
+5. [Machines & devices](https://karkhanabuild2036.vercel.app/machines): the real sensor path, with device keys, baselines and live tags.
+6. [Visual inspection](https://karkhanabuild2036.vercel.app/vision) and [Import data](https://karkhanabuild2036.vercel.app/data), using the sample files.
+7. [Learn](https://karkhanabuild2036.vercel.app/learn): the sensors and the maths, explained.
+8. **Ask**, in the top bar: questions in English, Hindi or Hinglish. The assistant can also drive the app for you.
+
+
 ---
 
 ## Contents

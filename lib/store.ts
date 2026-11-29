@@ -30,6 +30,8 @@ export type WorkOrder = {
   completedAt?: number;
   timeSpentMin?: number;
   partsUsed?: { partId: string; qty: number }[];
+  /** seeded demo history */
+  demo?: boolean;
 };
 
 export type TimelineEvent = {

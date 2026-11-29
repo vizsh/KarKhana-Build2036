@@ -7,7 +7,7 @@ import { UploadSimple, FileCsv, Warning, CheckCircle, ArrowRight } from "@phosph
 import { guessMapping, parseText, validate, type Field, type Mapping, type Parsed, type Report, type Unit } from "@/lib/ingest";
 import { useImported } from "@/lib/imported";
 import { useKarkhana } from "@/lib/store";
-import { PanelHead, GhostButton } from "@/components/ui/controls";
+import { PanelHead } from "@/components/ui/controls";
 import { Waveform } from "@/components/charts/Waveform";
 import { ProvenanceMark } from "@/components/world/Marks";
 
@@ -62,6 +62,14 @@ function useIngest() {
     usingWorker: () => !!w.current,
   };
 }
+
+const SAMPLE_FILES = [
+  { file: "cwru-outer-race-fault-1s.csv", title: "Real bearing fault", desc: "CWRU drive-end accelerometer, outer-race defect, 12 kHz. Expect a clear BPFO line in the envelope.", tag: "real data" },
+  { file: "cwru-healthy-bearing-1s.csv", title: "Real healthy bearing", desc: "Same rig and speed, healthy bearing. Compare its envelope with the fault.", tag: "real data" },
+  { file: "cnc04-triaxial-current-temp.csv", title: "CNC-04 multi-channel log", desc: "Vibration X and Y, motor current, bearing temperature and rpm at 12.8 kHz, with blanks and a duplicate.", tag: "simulated" },
+  { file: "messy-logger-export.csv", title: "Messy logger export", desc: "m/s² units, millisecond timestamps, a 60-sample gap, a duplicate row, blanks and clipping.", tag: "tests the checks" },
+  { file: "vmc-spindle-window.json", title: "JSON window", desc: "A JSON export with acceleration, spindle current, temperature and rpm per sample.", tag: "JSON format" },
+];
 
 export function DataWorkspace() {
   const router = useRouter();
@@ -154,19 +162,29 @@ export function DataWorkspace() {
                 }}
               />
             </label>
-            <div className="flex flex-wrap items-center gap-3">
-              <GhostButton
-                onClick={async () => {
-                  const r = await fetch("/data/sample-cnc04-vibration.csv");
-                  const t = await r.text();
-                  await load("sample-cnc04-vibration.csv", t, t.length);
-                }}
-              >
-                <FileCsv size={14} /> Load the sample dataset
-              </GhostButton>
-              <span className="text-[12.5px] text-fg-faint">
-                Columns: time_s, vib_x_g, vib_y_g, motor_amp, temp_brg_c, rpm. Simulated CNC-04, 12.8 kHz, with three blanks and one duplicate row on purpose.
-              </span>
+            <div>
+              <div className="mb-2 flex items-baseline justify-between gap-3">
+                <span className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-fg-faint">Or try a sample file from the repository</span>
+                <a href="https://github.com/vizsh/KarKhana-Build2036/tree/main/public/samples" target="_blank" rel="noreferrer" className="text-[12px] text-signal hover:underline">browse public/samples</a>
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {SAMPLE_FILES.map((s) => (
+                  <button
+                    key={s.file}
+                    type="button"
+                    onClick={async () => {
+                      const r = await fetch(`/samples/data/${s.file}`);
+                      const t = await r.text();
+                      await load(s.file, t, t.length);
+                    }}
+                    className={clsx("flex flex-col items-start gap-1 border px-3 py-2.5 text-left transition-colors hover:bg-graphite-2", file?.name === s.file ? "border-signal" : "border-[var(--rule)]")}
+                  >
+                    <span className="flex items-center gap-1.5 text-[13.5px] font-semibold text-fg"><FileCsv size={14} className="text-signal" />{s.title}</span>
+                    <span className="text-[12px] leading-snug text-fg-dim">{s.desc}</span>
+                    <span className="font-mono text-[10.5px] text-fg-faint">{s.file} · {s.tag}</span>
+                  </button>
+                ))}
+              </div>
             </div>
             {err && <p className="text-[13px] text-stop">{err}</p>}
             {file && (

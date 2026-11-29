@@ -125,6 +125,8 @@ export type Daily = {
   kWh: number;
   peakKVA: number;
   windows: number;
+  /** seeded demo history, not metered */
+  demo?: boolean;
 };
 
 export type SignedRecord = { id: string; plantId: string; body: unknown; issuedAt: number; issuedBy: string; keyId: string; signature: string; alg: "Ed25519" };
