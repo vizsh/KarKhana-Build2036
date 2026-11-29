@@ -116,6 +116,9 @@ SAMPLES = [
 ]
 
 
+MODEL_VERDICT = {"part-0412-scratch.png": "reject", "part-0413-pitting.png": "reject", "part-0414-burr.png": "reject", "part-0415-crack.png": "reject", "part-0416-rust.png": "review", "part-0417-chatter.png": "reject"}
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     base = flange(7)
@@ -128,9 +131,19 @@ def main():
             fn(img, i)
         img = img.filter(ImageFilter.GaussianBlur(0.6))
         img.save(OUT / name, optimize=True)
-        manifest.append({"file": name, "expected": expect, "defect": desc})
-    (OUT / "manifest.json").write_text(json.dumps({"part": "Turned steel flange, 6 bolt holes", "camera": "fixed, top-down, diffuse light from upper left", "note": "Computer-rendered images for testing the inspection screen, not photographs.", "reference": "golden-reference.png", "samples": manifest}, indent=2))
-    print("wrote", len(manifest), "images to", OUT)
+        manifest.append({"file": name, "defect": desc, "expected_model": MODEL_VERDICT.get(name, "pass"), "expected_reference": expect})
+    (OUT / "manifest.json").write_text(json.dumps({"part": "Turned steel flange, 6 bolt holes", "camera": "fixed, top-down, diffuse light from upper left", "note": "Computer-rendered images for testing the inspection screen, not photographs.", "reference": "golden-reference.png", "training": [f"train/good-{k:02d}.png" for k in range(1, 17)], "samples": manifest}, indent=2))
+    # training set for the anomaly model: good parts only, with the variation a real fixture shows
+    train = OUT / "train"
+    train.mkdir(exist_ok=True)
+    rng = np.random.default_rng(42)
+    for k in range(16):
+        g = base * rng.uniform(0.95, 1.05) + rng.normal(0, 0.006, (S, S)).astype(np.float32)
+        img = to_rgb(np.roll(g, (int(rng.integers(-2, 3)), int(rng.integers(-2, 3))), axis=(0, 1)))
+        img = img.rotate(float(rng.uniform(-1.0, 1.0)), resample=Image.BICUBIC, fillcolor=(33, 33, 33))
+        img = img.filter(ImageFilter.GaussianBlur(0.6)).resize((320, 320), Image.LANCZOS)
+        img.save(train / f"good-{k + 1:02d}.png", optimize=True)
+    print("wrote", len(manifest), "images to", OUT, "and 16 training images to", train)
 
 
 if __name__ == "__main__":

@@ -3,46 +3,72 @@
   "camera": "fixed, top-down, diffuse light from upper left",
   "note": "Computer-rendered images for testing the inspection screen, not photographs.",
   "reference": "golden-reference.png",
+  "training": [
+    "train/good-01.png",
+    "train/good-02.png",
+    "train/good-03.png",
+    "train/good-04.png",
+    "train/good-05.png",
+    "train/good-06.png",
+    "train/good-07.png",
+    "train/good-08.png",
+    "train/good-09.png",
+    "train/good-10.png",
+    "train/good-11.png",
+    "train/good-12.png",
+    "train/good-13.png",
+    "train/good-14.png",
+    "train/good-15.png",
+    "train/good-16.png"
+  ],
   "samples": [
     {
       "file": "golden-reference.png",
-      "expected": "pass",
-      "defect": "Golden reference: a good part, used as the comparison image"
+      "defect": "Golden reference: a good part, used as the comparison image",
+      "expected_model": "pass",
+      "expected_reference": "pass"
     },
     {
       "file": "part-0411-good.png",
-      "expected": "pass",
-      "defect": "Good part from the same batch (small sensor-noise differences only)"
+      "defect": "Good part from the same batch (small sensor-noise differences only)",
+      "expected_model": "pass",
+      "expected_reference": "pass"
     },
     {
       "file": "part-0412-scratch.png",
-      "expected": "review",
-      "defect": "Handling scratch across the turned face"
+      "defect": "Handling scratch across the turned face",
+      "expected_model": "reject",
+      "expected_reference": "review"
     },
     {
       "file": "part-0413-pitting.png",
-      "expected": "review",
-      "defect": "Cluster of pits (porosity) in the lower-left face"
+      "defect": "Cluster of pits (porosity) in the lower-left face",
+      "expected_model": "reject",
+      "expected_reference": "review"
     },
     {
       "file": "part-0414-burr.png",
-      "expected": "review",
-      "defect": "Burr left on a bolt-hole edge"
+      "defect": "Burr left on a bolt-hole edge",
+      "expected_model": "reject",
+      "expected_reference": "review"
     },
     {
       "file": "part-0415-crack.png",
-      "expected": "review",
-      "defect": "Hairline crack running out from the bore"
+      "defect": "Hairline crack running out from the bore",
+      "expected_model": "reject",
+      "expected_reference": "review"
     },
     {
       "file": "part-0416-rust.png",
-      "expected": "reject",
-      "defect": "Corrosion stain from coolant left on the part"
+      "defect": "Corrosion stain from coolant left on the part",
+      "expected_model": "review",
+      "expected_reference": "reject"
     },
     {
       "file": "part-0417-chatter.png",
-      "expected": "reject",
-      "defect": "Chatter marks: tool vibration during turning"
+      "defect": "Chatter marks: tool vibration during turning",
+      "expected_model": "reject",
+      "expected_reference": "reject"
     }
   ]
 }

@@ -38,11 +38,14 @@ export const useSession = create<S>((set) => ({
     const r = await fetch("/api/session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ role, pin, name }) });
     const j = await r.json();
     if (!r.ok) return j.error ?? "Sign-in failed";
+    try { localStorage.removeItem("kk-signed-out"); } catch {}
     set({ session: j.session, demo: !!j.demo, loaded: true });
     return null;
   },
   signOut: async () => {
     await fetch("/api/session", { method: "DELETE" });
+    // remember a deliberate sign-out so the demo does not sign the visitor straight back in
+    try { localStorage.setItem("kk-signed-out", "1"); } catch {}
     set({ session: null });
   },
 }));

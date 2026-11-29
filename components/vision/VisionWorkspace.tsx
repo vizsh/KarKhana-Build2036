@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { UploadSimple } from "@phosphor-icons/react";
 import { SIZE, compareToReference, drawFlange, localAnomaly, type Defect, type InspectionResult } from "@/lib/vision";
+import { score as modelScore, train as trainModel, type AnomalyModel } from "@/lib/vision-model";
 import { Keys, PanelHead } from "@/components/ui/controls";
 import { ProvenanceMark } from "@/components/world/Marks";
 
@@ -57,6 +58,22 @@ export function VisionWorkspace() {
   const [category, setCategory] = useState<"repo" | "flange" | "upload">("repo");
   const [repoFile, setRepoFile] = useState(REPO_PARTS[1].file);
   const [batch, setBatch] = useState(false);
+  const [method, setMethod] = useState<"model" | "reference">("model");
+  const [model, setModel] = useState<AnomalyModel | null>(null);
+  const [training, setTraining] = useState(false);
+  const modelRef = useRef<AnomalyModel | null>(null);
+
+  /** Train the anomaly model on the repository's 16 good parts (once per page load). */
+  const ensureModel = async () => {
+    if (modelRef.current) return modelRef.current;
+    setTraining(true);
+    const imgs = await Promise.all(Array.from({ length: 16 }, (_, k) => loadImageData(`${REPO}/train/good-${String(k + 1).padStart(2, "0")}.png`)));
+    const m = trainModel(imgs.map((x) => x.data));
+    modelRef.current = m;
+    setModel(m);
+    setTraining(false);
+    return m;
+  };
   const [sampleId, setSampleId] = useState("scratch");
   const [upload, setUpload] = useState<{ name: string; data: ImageData; url: string } | null>(null);
   const [result, setResult] = useState<InspectionResult | null>(null);
@@ -67,11 +84,17 @@ export function VisionWorkspace() {
 
   const inspectRepo = async (file: string) => {
     const part = REPO_PARTS.find((x) => x.file === file)!;
-    const [test, ref] = await Promise.all([loadImageData(`${REPO}/${file}`), loadImageData(`${REPO}/golden-reference.png`)]);
-    const r = compareToReference(test.data, ref.data);
+    const test = await loadImageData(`${REPO}/${file}`);
+    let r: InspectionResult;
+    if (method === "model") {
+      r = modelScore(await ensureModel(), test.data);
+    } else {
+      const ref = await loadImageData(`${REPO}/golden-reference.png`);
+      r = compareToReference(test.data, ref.data);
+    }
     setResult(r);
     setCurrent({ url: test.url, name: `${part.label} (${file})` });
-    setHistory((h) => [{ at: Date.now(), name: part.label, category: `Repo sample: ${part.note}`, verdict: r.verdict, score: r.score, method: "reference" }, ...h].slice(0, 12));
+    setHistory((h) => [{ at: Date.now(), name: part.label, category: `Repo sample: ${part.note}`, verdict: r.verdict, score: r.score, method }, ...h].slice(0, 12));
   };
 
   const inspectAll = async () => {
@@ -140,7 +163,7 @@ export function VisionWorkspace() {
       <header className="max-w-[80ch]">
         <h1 className="font-headline text-[34px] font-semibold leading-[1.02] tracking-[-0.03em] text-fg md:text-[42px]">Visual inspection</h1>
         <p className="mt-2 text-[14.5px] leading-relaxed text-fg-dim">
-          A screening step at the end of the line. This prototype uses classical image comparison computed in your browser, not a trained defect model; it shows where a part differs, and a person decides.
+          A screening step at the end of the line. An anomaly model is trained in your browser on 16 good parts, learns what normal looks like patch by patch, and flags anything statistically unlikely. It needs no examples of defects. It shows where a part differs, and a person decides.
         </p>
       </header>
 
@@ -152,6 +175,9 @@ export function VisionWorkspace() {
               <button type="button" onClick={() => void inspectAll()} disabled={batch} className="inline-flex h-8 items-center gap-1.5 rounded-[2px] border border-[var(--rule)] px-3 font-display text-[12.5px] font-semibold uppercase tracking-[0.06em] text-fg hover:bg-graphite-3 disabled:opacity-50">
                 {batch ? "Inspecting the batch…" : "Inspect all 7"}
               </button>
+            ) : null}
+            {category === "repo" ? (
+              <Keys label="Method" size="sm" value={method} onChange={(v) => { setMethod(v); setResult(null); }} options={[{ value: "model", label: "Trained model" }, { value: "reference", label: "Golden reference" }]} />
             ) : category === "flange" ? (
               <Keys label="Sample part" size="sm" value={sampleId} onChange={(v) => { setSampleId(v); setResult(null); setCurrent(null); }} options={SAMPLES.map((s) => ({ value: s.id, label: s.label }))} />
             ) : (
@@ -232,13 +258,28 @@ export function VisionWorkspace() {
         </div>
 
         <aside className="flex flex-col gap-6">
+          {category === "repo" && (
+            <div className="border border-[var(--rule)] bg-graphite-2 px-4 py-3">
+              <PanelHead aside={<ProvenanceMark kind="calculated" />}>Model card</PanelHead>
+              <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[12.5px]">
+                <dt className="text-fg-faint">Method</dt><dd className="text-fg">PaDiM-style patch distribution model (Defard et al., 2020)</dd>
+                <dt className="text-fg-faint">Trained on</dt><dd className="text-fg">{model ? `${model.trainedOn} good parts, no defect examples` : training ? "training now…" : "16 good parts (trains on first inspection)"}</dd>
+                <dt className="text-fg-faint">What it learns</dt><dd className="text-fg">a Gaussian per 4 × 4 px patch ({model ? (model.gw * model.gh).toLocaleString("en-IN") : "6,400"} patches) over 5 features: intensity, local mean, contrast, edges, curvature</dd>
+                <dt className="text-fg-faint">Score</dt><dd className="text-fg">Mahalanobis distance of each patch from its learned normal</dd>
+                <dt className="text-fg-faint">Alarm level</dt><dd className="text-fg">calibrated on the training set{model ? `; worst good patch scores ${model.trainMaxScore.toFixed(2)} of the alarm` : ""}</dd>
+                <dt className="text-fg-faint">Training time</dt><dd className="text-fg">{model ? `${model.trainMs.toFixed(0)} ms, in this browser` : "–"}</dd>
+                <dt className="text-fg-faint">Verdict</dt><dd className="text-fg">pass below the alarm; review above it; reject at 2.5 × the alarm or over 1.2 % of the part</dd>
+              </dl>
+              <p className="mt-2 text-[11.5px] leading-snug text-fg-faint">Training images: public/samples/inspection/train. Switch the method to Golden reference to compare with a plain pixel difference.</p>
+            </div>
+          )}
           <div>
             <PanelHead aside={<ProvenanceMark kind="calculated" />}>Method and limits</PanelHead>
             <ul className="mt-2 flex flex-col gap-1.5 text-[13px] leading-snug text-fg-dim">
               <li>Sample parts are computer-rendered images of a turned steel flange from a fixed camera (public/samples/inspection in the repository), not photographs. Defects are drawn on purpose; manifest.json lists the expected verdicts.</li>
               <li>With a golden reference, the result is a smoothed pixel difference. It needs fixed lighting and fixturing to work on real parts.</li>
               <li>For your own images there is no reference, so a local-contrast method flags scratches and pits but also reacts to texture and edges.</li>
-              <li>A production system would use a model trained on good parts (for example PatchCore on MVTec AD-style data). That is not integrated here.</li>
+              <li>The trained model uses hand-built patch features rather than a deep network&apos;s, so it runs in any browser with no download. A production line would swap in CNN features (PaDiM or PatchCore on a pretrained backbone) and retrain on its own good parts.</li>
             </ul>
           </div>
           <div className="border-t border-[var(--rule)] pt-4">
