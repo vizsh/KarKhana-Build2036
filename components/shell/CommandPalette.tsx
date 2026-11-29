@@ -37,6 +37,8 @@ export function CommandPalette() {
       { id: "live", group: "Go to", label: "Live console", hint: "/live", keywords: "oscilloscope telemetry api ingest stream", run: go("/live") },
       { id: "inspect", group: "Go to", label: "Inspect CNC-04", hint: "/inspect", keywords: "twin ball screw spindle", run: go("/inspect") },
       { id: "signals", group: "Go to", label: "Signal workbench", hint: "/signals", keywords: "fft envelope spectrum cwru phone", run: go("/signals") },
+      { id: "learn", group: "Go to", label: "Learn: sensors, terms and maths", hint: "/learn", keywords: "glossary meaning explain formula sensor accelerometer clamp thermocouple bpfo oee", run: go("/learn") },
+      { id: "validation", group: "Go to", label: "Validation and accuracy", hint: "/validation", keywords: "accuracy test cwru proof trust", run: go("/validation") },
       { id: "diagnosis", group: "Go to", label: "Diagnosis", hint: "/diagnosis", keywords: "hypothesis evidence agents prognosis", run: go("/diagnosis") },
       { id: "maintenance", group: "Go to", label: "Repair decision", hint: "/maintenance", keywords: "cost work order approve suppliers", run: go("/maintenance") },
       { id: "owner", group: "Go to", label: "Owner phone", hint: "/owner", keywords: "approve mobile hindi", run: go("/owner") },
