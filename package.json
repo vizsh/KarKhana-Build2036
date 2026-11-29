@@ -15,7 +15,7 @@
     "test:engine": "tsx scripts/engine-check.ts",
     "eval": "tsx scripts/eval-accuracy.ts --check",
     "migrate": "tsx scripts/migrate.mts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "sim": "tsx scripts/device-sim.ts"
   },
   "dependencies": {
