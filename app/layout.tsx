@@ -8,6 +8,7 @@ import { AgentFeed } from "@/components/shell/AgentFeed";
 import { Autopilot } from "@/components/demo/Autopilot";
 import { SessionBoot } from "@/components/shell/RoleGate";
 import { AskPanel } from "@/components/assistant/AskPanel";
+import { Copilot } from "@/components/assistant/Copilot";
 
 const geist = Geist({
   variable: "--font-geist",
@@ -52,6 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Autopilot />
         <SessionBoot />
         <AskPanel />
+        <Copilot />
       </body>
     </html>
   );

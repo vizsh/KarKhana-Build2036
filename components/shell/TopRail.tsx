@@ -38,6 +38,7 @@ import {
   Toolbox,
   GearSix,
   Code,
+  GraduationCap,
 } from "@phosphor-icons/react";
 import { openPalette } from "./CommandPalette";
 import { startDemo } from "@/lib/demo/script";
@@ -68,6 +69,7 @@ const GROUPS: { label: string; items: Item[] }[] = [
       { href: "/diagnosis", label: "Diagnosis", desc: "Evidence, hypotheses, walkthrough", icon: Stethoscope },
       { href: "/inspect", label: "Inspection bench", desc: "CNC-04 parts and ball-screw lab", icon: Crosshair },
       { href: "/validation", label: "Validation", desc: "How accurate the engine is, with the tests", icon: ShieldCheck },
+      { href: "/learn", label: "Learn", desc: "Sensors, terms and the maths, explained", icon: GraduationCap },
     ],
   },
   {
@@ -192,7 +194,7 @@ export function TopRail() {
 
       <div className="ml-auto flex shrink-0 items-center gap-1.5">
         <SyncBadge tone="dark" className="hidden xl:inline-flex" />
-        <button type="button" onClick={openAsk} className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] text-fg-dim hover:bg-white/[0.06] hover:text-fg" aria-label="Ask your plant">
+        <button type="button" onClick={() => openAsk()} className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] text-fg-dim hover:bg-white/[0.06] hover:text-fg" aria-label="Ask your plant">
           <ChatCircleText size={16} /> <span className="hidden lg:inline">Ask</span>
         </button>
         <AlertBell />

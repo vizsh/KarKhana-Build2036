@@ -9,12 +9,13 @@ import { simulateShift } from "@/lib/engine/shift";
 import { energyModel } from "@/lib/energy";
 import { wearTrend } from "@/lib/engine/trend";
 import { alarmLevel, timeToAlarm } from "@/lib/engine/prognosis";
-import { plannedWindow } from "@/lib/approval";
+import { plannedWindow, usePlan } from "@/lib/approval";
+import { useSession } from "@/lib/session";
 
 /** One verifiable statement from the engine, with the page that shows it. */
 export type Fact = { id: string; text: string; href: string };
 
-const n = (v: number, d = 2) => (Math.abs(v) >= 100 ? Math.round(v).toLocaleString("en-IN") : v.toFixed(d));
+const n = (v: number, d = 2) => (Math.abs(v) >= 100 ? Math.round(v).toLocaleString("en-IN") : Math.abs(v) < 0.1 ? v.toFixed(4) : v.toFixed(d));
 
 /**
  * The only knowledge the assistant gets. Every fact is computed by the same engine the screens use,
@@ -60,4 +61,47 @@ export function usePlantFacts(): Fact[] {
     add("Data note: this is Demo Plant 01, a simulated plant. Values come from the engine's simulation, not from a live factory.", "/");
     return f;
   }, [analysis, decision, sim, scenario, workOrders, inputs]);
+}
+
+/* ---------------- the full plant context the assistant's brain reads ---------------- */
+
+export type PlantContext = ReturnType<typeof usePlantContext>;
+
+export function usePlantContext() {
+  const facts = usePlantFacts();
+  const { analysis } = useAnalysis();
+  const result = useDecision();
+  const inputs = useKarkhana((s) => s.decision);
+  const sim = useKarkhana((s) => s.sim);
+  const scenario = useKarkhana((s) => s.scenario);
+  const role = useSession((s) => s.session?.role ?? null);
+  const { draft } = usePlan(true);
+  return useMemo(() => {
+    const top = analysis.hypotheses[0];
+    const sc = scenario === "degraded" ? "degraded" : "normal";
+    const day = simulateShift(sc, 0);
+    const stag = simulateShift(sc, 6);
+    const machines = plant.machines.map((m) => {
+      const run = day.machines.find((x) => x.id === m.id);
+      return { id: m.id, name: m.name, tag: (m.id === "cnc-04" ? analysis.tag : m.id === "lathe-05" ? "idle" : m.state) as string, oee: run?.oee.oee, good: run ? run.parts - run.rejects : undefined };
+    });
+    const e = energyModel({ tariff: 8, solarKWhDay: 0, days: 300 });
+    return {
+      facts,
+      factIds: (keys: string[]) => facts.filter((f) => keys.some((k) => f.text.includes(k))).map((f) => f.id),
+      a: analysis,
+      top,
+      inputs,
+      result,
+      machines,
+      shift: day.machines,
+      plantOee: day.machines.reduce((s, m) => s + m.oee.oee, 0) / day.machines.length,
+      peaks: { all: day.peakKVA, stag: stag.peakKVA },
+      energy: e.opportunities.filter((o) => o.rupeesYear > 0),
+      prog: timeToAlarm(wearTrend(sim), alarmLevel(sim)),
+      window: plannedWindow(Math.max(0, ...draft.parts.map((p) => p.leadDays))),
+      plan: { window: draft.window, parts: draft.parts },
+      role,
+    };
+  }, [facts, analysis, result, inputs, sim, scenario, role, draft]);
 }

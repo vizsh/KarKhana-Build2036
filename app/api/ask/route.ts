@@ -1,75 +1,117 @@
 import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import { answerOffline } from "@/lib/assistant/offline";
+import { GLOSSARY } from "@/lib/learn/glossary";
+import { PAGES } from "@/lib/learn/platform";
 
 /*
-  POST /api/ask  { question, facts: [{id, text, href}], history? }
+  POST /api/ask  { messages, facts }
 
-  "Ask your plant". The model sees only the facts the engine computed for this plant and must cite
-  them as [F3]. It can explain and suggest, never act: approvals and purchases stay with the owner.
+  "Ask your plant" on Claude Opus 5.5. The browser keeps the conversation (Anthropic message format)
+  and sends it with the engine's current facts. Claude answers in GitHub-flavoured markdown with
+  tables and ```chart blocks, cites facts as [F3], and may call `operate_prototype`, a tool the
+  browser executes on screen (navigate, set inputs, press buttons) before sending the outputs back as
+  a tool_result. Assistant content is returned unchanged so the browser can send it back as is.
 
-  With Anthropic credentials on the server (ANTHROPIC_API_KEY, or any credential the SDK resolves)
-  the answer comes from Claude Opus 5.5. Without them, the same facts are answered by a
-  deterministic matcher in lib/assistant/offline.ts, and the response says which one answered.
+  Without model credentials the route answers { mode: "offline" } at once and the browser's local
+  brain (lib/assistant/brain.ts) answers instead.
 */
 
 export const maxDuration = 60;
 
-const FactZ = z.object({ id: z.string().max(8), text: z.string().max(1200), href: z.string().max(120) });
+const FactZ = z.object({ id: z.string().max(8), text: z.string().max(1500), href: z.string().max(120) });
 const BodyZ = z.object({
-  question: z.string().min(1).max(600),
-  facts: z.array(FactZ).min(1).max(60),
-  history: z.array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().max(3000) })).max(8).optional(),
+  messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.union([z.string(), z.array(z.any())]) })).min(1).max(40),
+  facts: z.array(FactZ).max(80),
+  lang: z.enum(["en", "hi"]).optional(),
 });
 
-const SYSTEM = `You are Karkhana's plant assistant for a small Indian CNC machine shop. You answer questions from the owner, the shift supervisor or the maintenance technician (mistri).
+const GUIDE = PAGES.map((p) => `- ${p.path} · ${p.name}: ${p.what} How: ${p.use}`).join("\n");
+const TERMS = GLOSSARY.map((g) => `- ${g.term}: ${g.plain}${g.tex ? ` Formula (LaTeX): ${g.tex}.` : ""}${g.example ? ` Example: ${g.example}` : ""}`).join("\n");
 
-Rules:
-- Use only the numbered facts in the user's message. They come from the plant's own diagnosis, decision and energy engines. Do not add numbers, causes or prices that are not in them.
-- Cite every claim with the fact id in square brackets, like [F2]. A sentence may cite more than one fact.
-- If the facts do not answer the question, say so plainly and point to the page that would help.
-- Reply in the language of the question: Hindi (Devanagari) if the question is in Hindi or Hinglish, otherwise English. Keep rupee amounts in Indian format (₹1,29,900).
-- Be brief: two to five short sentences, or a short list when steps are asked for. Plain words a shop owner uses; explain any technical term in a few words.
-- You can explain and recommend. You cannot approve repairs, order parts or stop machines; say that the owner approves on the repair screen or on WhatsApp.`;
+const SYSTEM = `You are Karkhana's plant assistant, built into a prototype for small Indian CNC machine shops. You serve the owner, the supervisor and the maintenance technician (mistri), and you also guide visitors around the prototype.
+
+How to answer:
+- Use only the plant facts in the conversation, the platform guide and the glossary below. Never invent a number, price or cause. Cite plant facts with their id in square brackets, like [F2].
+- Understand indirect, informal and Hinglish questions ("machine band ho gayi to kitna kharcha?") and answer the real need.
+- Reply in the language of the question: Hindi in Devanagari for Hindi or Hinglish, otherwise English. Keep rupees in Indian format (₹1,29,900).
+- Structure every answer: a one-line bold conclusion first, then a GitHub-flavoured markdown table when comparing or listing numbers, short steps when asked what to do, and a formula in a \`\`\`math fenced block (LaTeX) when the maths matters.
+- For a chart, add a fenced block with the language "chart" and JSON: {"title": "...", "format": "inr" | "pct" | "num", "items": [{"label": "...", "value": 123}]}.
+- Keep it tight: under about 180 words outside tables.
+- You explain and recommend. Approving, ordering parts and stopping machines stay with the owner (on the repair screen or WhatsApp).
+
+Operating the prototype:
+- When a question needs a feature to run (a what-if on costs, replaying OEE, moving the demand-guard slider, running the validation tests, showing a page, flying to a machine), call operate_prototype once with the steps. The browser performs them visibly and returns what the prototype computed; then explain that result.
+- Decision keys for setDecision: unplannedDowntimeH, contributionPerH, partCost, labourPlanned, secondaryDamage, deliveryPenalty, plannedDowntimeH, plannedOverlap (0..1), emergencyLabourFactor, expressPartPremium.
+- Do not operate the prototype for a question you can answer from the facts alone.
+
+Platform guide:
+${GUIDE}
+
+Glossary:
+${TERMS}`;
+
+const ACTION_KINDS = ["go", "setDecision", "setScenario", "focusMachine", "click", "stagger", "runValidation", "tour", "sendWhatsApp"];
+const TOOL: Anthropic.Beta.BetaTool = {
+  name: "operate_prototype",
+  description: "Runs steps on the Karkhana prototype in the user's browser, visibly, and returns what the prototype computed. Use for what-if costs, replays, sliders, validation runs, navigation and tours.",
+  input_schema: {
+    type: "object",
+    properties: {
+      why: { type: "string", description: "One short sentence the user sees: what you are about to show." },
+      actions: {
+        type: "array",
+        minItems: 1,
+        maxItems: 6,
+        items: {
+          type: "object",
+          properties: {
+            kind: { type: "string", enum: ACTION_KINDS },
+            path: { type: "string", description: "For go: a route from the platform guide, e.g. /maintenance" },
+            key: { type: "string", description: "For setDecision: a decision key" },
+            value: { type: ["number", "string"], description: "For setDecision (number), stagger (minutes), setScenario (normal|degraded)" },
+            name: { type: "string", description: "For click: the button's visible label; for focusMachine: e.g. CNC-04" },
+            tour: { type: "string", enum: ["full", "owner", "supervisor", "evaluator"] },
+          },
+          required: ["kind"],
+          additionalProperties: false,
+        },
+      },
+    },
+    required: ["why", "actions"],
+    additionalProperties: false,
+  },
+};
 
 export async function POST(req: Request) {
   const p = BodyZ.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ error: "Ask a question" }, { status: 400 });
-  const { question, facts, history = [] } = p.data;
-  const factBlock = facts.map((f) => `[${f.id}] ${f.text}`).join("\n");
+  if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) return NextResponse.json({ mode: "offline" });
 
-  let client: Anthropic | null = null;
-  try {
-    client = new Anthropic();
-  } catch {
-    client = null; // no credentials on this server
-  }
-  if (!client) return NextResponse.json({ ...answerOffline(question, facts), mode: "offline" });
+  const { messages, facts } = p.data;
+  const factBlock = `Plant facts now (cite as [F#]):\n${facts.map((f) => `[${f.id}] ${f.text} (page ${f.href})`).join("\n")}`;
+  // the facts ride on the latest user text turn, so earlier turns (and the cache) stay unchanged
+  const lastUser = messages.map((m, i) => (m.role === "user" && typeof m.content === "string" ? i : -1)).filter((i) => i >= 0).pop();
+  const msgs = messages.map((m, i) => (i === lastUser ? { role: m.role, content: `${factBlock}\n\nQuestion: ${m.content as string}` } : m)) as Anthropic.Beta.BetaMessageParam[];
 
-  const messages: Anthropic.Beta.BetaMessageParam[] = [
-    ...history.map((h) => ({ role: h.role, content: h.text }) as Anthropic.Beta.BetaMessageParam),
-    { role: "user", content: `Plant facts (the only source you may use):\n${factBlock}\n\nQuestion: ${question}` },
-  ];
   try {
+    const client = new Anthropic();
     const res = await client.beta.messages.create({
       model: "claude-opus-5-5",
-      max_tokens: 4000,
+      max_tokens: 6000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       output_config: { effort: "low" },
-      system: SYSTEM,
-      messages,
+      system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
+      tools: [TOOL],
+      tool_choice: { type: "auto" },
+      messages: msgs,
     });
-    if (res.stop_reason === "refusal") return NextResponse.json({ ...answerOffline(question, facts), mode: "offline", note: "The model declined; answered from the engine facts instead." });
-    const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("").trim();
-    const cited = [...new Set([...text.matchAll(/\[(F\d+)\]/g)].map((m) => m[1]))].filter((id) => facts.some((f) => f.id === id));
-    return NextResponse.json({ answer: text, cited, mode: "claude", model: res.model });
+    if (res.stop_reason === "refusal") return NextResponse.json({ mode: "offline", note: "The model declined; answered on this device." });
+    return NextResponse.json({ mode: "claude", model: res.model, stop_reason: res.stop_reason, content: res.content });
   } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) return NextResponse.json({ ...answerOffline(question, facts), mode: "offline", note: "The server's Anthropic credential was rejected; answered from the engine facts." });
-    if (e instanceof Anthropic.RateLimitError) return NextResponse.json({ ...answerOffline(question, facts), mode: "offline", note: "Rate limited; answered from the engine facts." });
-    if (e instanceof Anthropic.APIError) return NextResponse.json({ ...answerOffline(question, facts), mode: "offline", note: `Model unavailable (${e.status}); answered from the engine facts.` });
-    const noCredential = e instanceof Anthropic.AnthropicError && /api ?key|auth/i.test((e as Error).message);
-    return NextResponse.json({ ...answerOffline(question, facts), mode: "offline", note: noCredential ? "No model credential on this server; set ANTHROPIC_API_KEY to use Claude." : "Model unreachable; answered from the engine facts." });
+    const note =
+      e instanceof Anthropic.AuthenticationError ? "The server's Anthropic credential was rejected" : e instanceof Anthropic.RateLimitError ? "Rate limited" : e instanceof Anthropic.APIError ? `Model unavailable (${e.status})` : "Model unreachable";
+    return NextResponse.json({ mode: "offline", note: `${note}; answered on this device.` });
   }
 }

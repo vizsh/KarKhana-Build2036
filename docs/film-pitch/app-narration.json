@@ -1,0 +1,30 @@
+{
+ "en": {
+  "plant": "This is Demo Plant 01, a six-machine shop that makes parts for an auto supplier. Each machine carries three clip-on sensors: one for vibration, one for current, and one for temperature. Watch the spindle of machine four. Its front bearing has a small crack, and every time a ball rolls over it, the housing rings. The shop can't hear it, but Karkhana can.",
+  "floor": "On the plant floor, every machine reports its own health. The heat map shows where trouble is building, and one machine, CNC zero four, has raised its own inspection tag. Let's open it.",
+  "twin": "This is the machine's digital twin. With the cover in x-ray, you can see the front spindle bearing. As the fault replays, it moves from healthy, to degrading, to a full fault, and the evidence lights up on the exact part that is failing.",
+  "hear": "Here is what that fault sounds like. Karkhana turns the vibration into sound, the way a technician listens with a stethoscope. That faint, regular knock is the crack. Below it, thirty days of spectra show the fault frequency rising, day after day.",
+  "diagnosis": "The diagnosis explains itself, step by step: what happened, the evidence measured against this machine's own healthy baseline, where the fault is, why it's this fault and not another, what it will cost, and what to do next.",
+  "money": "Now the decision, in rupees. Repairing the bearing in a planned Sunday window costs about twenty-four thousand rupees. Waiting until it breaks costs over one and a half lakh, once you count the downtime, express parts, emergency labour and a missed delivery. Drag the downtime up, and the gap only grows.",
+  "owner": "The owner gets the decision on their phone, in Hindi or English. One tap on the tag approves the repair, and every screen in the shop updates. Nothing is ever ordered, and no machine is stopped, without the owner saying yes.",
+  "oee": "The same current clamp also measures productivity. From the motor current alone, Karkhana works out when each machine was cutting, idling, or stopped, and turns that into OEE. Here is the whole day, replayed.",
+  "demand": "It also cuts the electricity bill. Industrial tariffs charge for the highest fifteen minutes of demand in the month. When every machine restarts together after lunch, that peak jumps. Stagger the restarts by a few minutes, and the billed peak falls.",
+  "live": "This isn't just a simulation. Any data logger, or a low-cost ESP32 board, can send real sensor data to the plant's API. The server runs the same signal processing you've just seen, and the result appears here within a second.",
+  "record": "Finally, trust. The owner chooses what to share with a bank or a buyer, and the record is sealed with a digital fingerprint. If anyone changes a single number, the check fails.",
+  "story": "Here is the result: the same shop and the same machines over one month, once without Karkhana and once with it. Every number on this page comes from the engines you have just watched."
+ },
+ "hi": {
+  "plant": "यह है डेमो प्लांट 01, छह मशीनों वाली एक दुकान, जो ऑटो सप्लायर के लिए पार्ट्स बनाती है। हर मशीन पर तीन क्लिप-ऑन सेंसर लगे हैं: कंपन, करंट और तापमान के लिए। मशीन चार के स्पिंडल को देखिए। उसकी आगे वाली बेयरिंग में एक छोटी दरार है, और हर बार जब कोई बॉल उस पर से गुज़रती है, तो हाउसिंग बज उठती है। दुकान में किसी को सुनाई नहीं देता, पर कारखाना सुन लेता है।",
+  "floor": "प्लांट फ़्लोर पर हर मशीन अपनी सेहत ख़ुद बताती है। हीट मैप दिखाता है कि दिक्कत कहाँ बढ़ रही है, और एक मशीन, सी एन सी ज़ीरो फ़ोर, ने अपना इंस्पेक्शन टैग ख़ुद लगा दिया है। चलिए, उसे खोलते हैं।",
+  "twin": "यह मशीन का डिजिटल ट्विन है। कवर को एक्स-रे में देखने पर आगे की स्पिंडल बेयरिंग दिखती है। खराबी को दोबारा चलाने पर वह ठीक हालत से बिगड़ते हुए पूरी खराबी तक पहुँचती है, और सबूत ठीक उसी हिस्से पर चमकता है जो खराब हो रहा है।",
+  "hear": "यह रही उस खराबी की आवाज़। कारखाना कंपन को आवाज़ में बदल देता है, जैसे मिस्त्री स्टेथोस्कोप से सुनते हैं। यह हल्की, लगातार खटखट ही वह दरार है। नीचे, तीस दिनों के स्पेक्ट्रम में खराबी की फ़्रीक्वेंसी हर दिन बढ़ती दिखती है।",
+  "diagnosis": "निदान ख़ुद समझाता है, एक-एक कदम में: क्या हुआ, इसी मशीन की सामान्य हालत के मुक़ाबले सबूत, खराबी कहाँ है, यही खराबी क्यों है, कितना खर्च होगा, और आगे क्या करना है।",
+  "money": "अब फ़ैसला, रुपयों में। रविवार की तय छुट्टी में बेयरिंग बदलने का खर्च है लगभग चौबीस हज़ार रुपये। टूटने तक इंतज़ार करें, तो रुकी हुई मशीन, जल्दी मँगाए पार्ट्स, आपातकालीन मज़दूरी और छूटी डिलीवरी मिलाकर खर्च डेढ़ लाख से ज़्यादा हो जाता है।",
+  "owner": "मालिक को यह फ़ैसला अपने फ़ोन पर, हिंदी या अंग्रेज़ी में मिलता है। टैग पर एक टैप से मरम्मत मंज़ूर हो जाती है, और दुकान की हर स्क्रीन अपडेट हो जाती है। मालिक की हाँ के बिना न कुछ ख़रीदा जाता है, न कोई मशीन रोकी जाती है।",
+  "oee": "वही करंट क्लैंप उत्पादकता भी मापता है। सिर्फ़ मोटर के करंट से कारखाना पता लगा लेता है कि हर मशीन कब कटिंग कर रही थी, कब खाली चल रही थी और कब बंद थी, और उससे ओ ई ई निकालता है। यह रहा पूरा दिन, दोबारा।",
+  "demand": "यह बिजली का बिल भी घटाता है। औद्योगिक बिल महीने के सबसे ऊँचे पंद्रह मिनट की माँग पर लगता है। लंच के बाद सारी मशीनें एक साथ चालू हों, तो यह पीक उछल जाता है। मशीनों को कुछ मिनट के अंतर से चालू करें, तो बिल वाला पीक गिर जाता है।",
+  "live": "यह सिर्फ़ सिमुलेशन नहीं है। कोई भी डेटा लॉगर, या सस्ता ई एस पी बत्तीस बोर्ड, असली सेंसर डेटा प्लांट के ए पी आई पर भेज सकता है। सर्वर वही सिग्नल प्रोसेसिंग चलाता है, और नतीजा एक सेकंड में यहाँ दिखता है।",
+  "record": "और आख़िर में, भरोसा। मालिक तय करता है कि बैंक या ख़रीदार के साथ क्या साझा करना है, और रिकॉर्ड पर एक डिजिटल फ़िंगरप्रिंट लगता है। अगर कोई एक भी आँकड़ा बदले, तो जाँच फ़ेल हो जाती है।",
+  "story": "यह रहा नतीजा: वही दुकान, वही मशीनें, एक महीना, एक बार कारखाना के बिना और एक बार उसके साथ। इस पेज का हर आँकड़ा उन्हीं इंजनों से आता है, जो आपने अभी देखे।"
+ }
+}
